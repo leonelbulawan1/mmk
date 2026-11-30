@@ -19,6 +19,9 @@ function Answer({ text }) {
   )
 }
 
+const PROVIDERS = { gemini: 'Google Gemini', anthropic: 'Anthropic Claude', openai: 'OpenAI' }
+const modelName = (d) => (d.provider === 'offline' || !d.configured ? 'Built-in model' : `${PROVIDERS[d.provider] || d.provider} · ${d.model}`)
+
 export default function Assistant() {
   const { user } = useAuth()
   const isOwner = user.role === 'owner'
@@ -49,7 +52,7 @@ export default function Assistant() {
     try {
       const body = { question: text, ...(isOwner ? { as_handle: asHandle } : {}) }
       const res = await api('/api/assistant/ask', { method: 'POST', body })
-      setMessages((m) => [...m, { role: 'assistant', text: res.answer, citations: res.citations }])
+      setMessages((m) => [...m, { role: 'assistant', text: res.answer, citations: res.citations, fallback: res.model?.fallback }])
     } catch (e) { setError(e.message); setMessages((m) => m.slice(0, -1)); setQuestion(text) } finally { setBusy(false) }
   }
 
@@ -102,6 +105,7 @@ export default function Assistant() {
               ) : (
                 <div key={i} className="max-w-[92%] rounded-2xl rounded-bl-md border border-cream-300 bg-cream-100 px-5 py-4 fade-in">
                   <Answer text={m.text} />
+                  {m.fallback && <p className="mt-2 text-xs text-ink-400">Basic answer · AI model unavailable</p>}
                   {m.citations?.length > 0 && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-cream-300 pt-3 text-xs text-ink-400">
                       Sources: {m.citations.map((c) => <span key={c.entry_id} className="inline-flex items-center gap-1">entry of {fmtDate(c.date)} <LevelBadge level={c.access} /></span>)}
@@ -121,8 +125,8 @@ export default function Assistant() {
           {error && <div className="mt-3"><Alert onClose={() => setError('')}>{error}</Alert></div>}
           {info.data && (
             <p className="mt-3 px-1 text-xs text-ink-400">
-              {info.data.provider === 'offline' ? 'Built-in model' : `${info.data.provider} · ${info.data.model}`}
-              {!info.data.configured && <span className="block text-rose-600">{info.data.error}</span>}
+              {modelName(info.data)}
+              {!info.data.configured && <span className="block text-rose-600">AI model not connected · built-in model in use</span>}
             </p>
           )}
         </div>

@@ -41,9 +41,10 @@ class Settings:
     prolog_timeout_s: float = float(os.getenv("PROLOG_TIMEOUT_S", "10"))
     # LLM: "anthropic" | "openai" | "offline"
     llm_provider: str = os.getenv("LLM_PROVIDER", "offline")
-    llm_model: str = os.getenv("LLM_MODEL", "claude-sonnet-5-5")
+    llm_model: str = os.getenv("LLM_MODEL", "")  # empty: the provider's default (e.g. gemini-flash-latest)
     llm_api_key: str = os.getenv("LLM_API_KEY", "")
     llm_base_url: str = os.getenv("LLM_BASE_URL", "")
+    llm_reasoning_effort: str = os.getenv("LLM_REASONING_EFFORT", "")  # gemini/openai: none, low, medium, high
     llm_max_tool_rounds: int = int(os.getenv("LLM_MAX_TOOL_ROUNDS", "6"))
     timezone: str = os.getenv("APP_TIMEZONE", "Asia/Manila")  # dates of entries and letters follow this zone
     # Email notices to beneficiaries after the death trigger (plain SMTP; leave SMTP_HOST empty to disable).

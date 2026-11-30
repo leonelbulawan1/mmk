@@ -26,7 +26,9 @@ their dates, never their content. If the count is 0, give the neutral reply.
 say so and give its opening date if known; never guess what it says.
 8. Speak ABOUT the owner in the third person. Never claim to be the owner or write in their voice; only quote their \
 real words.
-9. Be warm, brief and respectful. Write in the language of the question."""
+9. Be warm, brief and respectful. Write in the language of the question (English, Filipino or Taglish).
+10. Earlier messages in the conversation are context only (for follow-ups such as "what else?" or "when was that?"). \
+Look facts up again with the tools before answering."""
 
 _CITE = re.compile(r"\[(\d{4}-\d{2}-\d{2})\]")
 _SENT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -108,21 +110,34 @@ class Assistant:
         self.sent_payloads.append({"system": SYSTEM_PROMPT, "messages": json.loads(json.dumps(messages))})
         return self.provider.complete(SYSTEM_PROMPT, messages, TOOL_SPECS)
 
-    def ask(self, question: str) -> Answer:
+    def _history(self, history: Iterable[tuple[str, str]]) -> list[dict]:
+        """Earlier questions and answers, oldest first. An answer that the current policy would no longer
+        allow (the owner changed what this person may see) is left out rather than sent to the model."""
+        out: list[dict] = []
+        for q, a in history:
+            try:
+                self.guard.check(a or "")
+            except LeakDetected:
+                continue
+            out += [{"role": "user", "content": (q or "")[:2000]}, {"role": "assistant", "content": (a or "")[:4000]}]
+        return out
+
+    def ask(self, question: str, history: Iterable[tuple[str, str]] = ()) -> Answer:
         question = (question or "").strip()[:2000]
         if not question:
             raise ValueError("Question is empty")
         if not self.ctx.has_any:
             # Nothing is authorised: do not even contact the model.
             return Answer(NEUTRAL_ANSWER, [], model=self.provider.describe())
-        messages: list[dict] = [{"role": "user", "content": question}]
+        messages: list[dict] = self._history(history) + [{"role": "user", "content": question}]
         try:
             for _ in range(self.max_rounds):
                 resp = self._guarded_complete(messages)
                 if not resp.tool_calls:
                     return self._finalize(resp.text)
                 messages.append({"role": "assistant", "content": resp.text,
-                                 "tool_calls": [{"id": c.id, "name": c.name, "args": c.args} for c in resp.tool_calls]})
+                                 "tool_calls": [{"id": c.id, "name": c.name, "args": c.args, "extra": c.extra}
+                                                for c in resp.tool_calls]})
                 for c in resp.tool_calls:
                     result = self.ctx.call(c.name, c.args)
                     messages.append({"role": "tool", "tool_call_id": c.id, "name": c.name,

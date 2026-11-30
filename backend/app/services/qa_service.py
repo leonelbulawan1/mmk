@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import sys
 from datetime import date
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..ai.assistant import Answer, Assistant, LeakGuard, sentence_fingerprints
-from ..ai.providers import LLMProvider, make_provider
+from ..ai.providers import LLMError, LLMProvider, OfflineProvider, make_provider
 from ..ai.tools import AuthorizedContext
 from ..config import settings
 from ..domain.entries import level_rank
@@ -18,6 +20,8 @@ from ..errors import AmbiguousName
 from .policy_service import current_protocol, engine_for, letter_release_rules
 from .integrity import ensure_intact
 from .vault_service import beneficiary_rows, load_vault
+
+HISTORY_TURNS = 4  # earlier questions and answers sent along for follow-ups
 
 
 def asker_names(db: Session, owner: User, handle: str) -> set[str] | None:
@@ -107,8 +111,20 @@ def ask(db: Session, owner: User, asker: User, handle: str, question: str, today
     # The owner's own preview shows what the beneficiary will see after the owner's passing.
     preview = asker.role == "owner"
     ctx, guard = build_context(db, owner, handle, today, assume_death=preview)
-    assistant = Assistant(provider or make_provider(), ctx, guard, settings.llm_max_tool_rounds)
-    answer = assistant.ask(question)
+    # The last few questions this person asked (as this beneficiary), so follow-ups make sense.
+    recent = db.scalars(select(QAMessage).where(QAMessage.asker_id == asker.id, QAMessage.as_handle == handle)
+                        .order_by(QAMessage.id.desc()).limit(HISTORY_TURNS)).all()
+    history = [(m.question, m.answer) for m in reversed(recent)]
+    try:
+        assistant = Assistant(provider or make_provider(), ctx, guard, settings.llm_max_tool_rounds)
+        answer = assistant.ask(question, history)
+    except LLMError as exc:
+        # The model service is down, out of quota or misconfigured: answer with the built-in model instead
+        # (same tools, same access checks) and record why.
+        print(f"[assistant] falling back to the built-in model: {exc}", file=sys.stderr, flush=True)
+        audit.record(db, owner.id, asker, "assistant.fallback", {"error": str(exc)[:200]}, commit=False)
+        answer = Assistant(OfflineProvider(), ctx, guard, settings.llm_max_tool_rounds).ask(question, history)
+        answer.model = {**answer.model, "fallback": True}
     db.add(QAMessage(owner_id=owner.id, asker_id=asker.id, as_handle=handle, question=question,
                      answer=answer.answer, citations_json=json.dumps(answer.citations)))
     audit.record(db, owner.id, asker, "assistant.ask",

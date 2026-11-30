@@ -23,6 +23,7 @@ question ──► Prolog decides access FIRST (access_rules.pl)
 | Setting | Provider | Model | When to use |
 |---|---|---|---|
 | `LLM_PROVIDER=offline` (default) | Built-in extractive agent (`OfflineProvider`) | `alaala-extractive-1` | Demos, tests and free hosting. Deterministic: it only arranges sentences the tools returned. No external service, no API key |
+| `LLM_PROVIDER=gemini` | Google Gemini via its OpenAI-compatible endpoint (`GeminiProvider`) | `gemini-flash-latest` (`LLM_MODEL`) | Natural answers on Google's free tier (key from Google AI Studio). Keeps Gemini's thought signatures on tool calls |
 | `LLM_PROVIDER=anthropic` | Anthropic Messages API (`AnthropicProvider`) | `claude-sonnet-5-5` (`LLM_MODEL`) | Natural, fluent answers |
 | `LLM_PROVIDER=openai` | Any OpenAI-compatible endpoint (`OpenAIProvider`) | set `LLM_MODEL`, `LLM_BASE_URL` | Other hosted or local models |
 
@@ -76,3 +77,10 @@ The model never reads the vault. It can only call these five functions (`backend
 | `tests/test_ai.py` | Tools, citations, existence/summary limits, an adversarial "greedy" model that tries to fetch every id, the leak guard, letters reaching only their recipient |
 | `tests/test_handout_scenarios.py` | The handout's Maria table, end to end, including that hidden text never reaches the model |
 | `tests/test_typed_exceptions.py` | `AccessDenied`, `TamperDetected` and `PolicySyntaxError` lead to the safe action |
+
+
+## Reliability
+
+* Rate limits and server errors (408, 409, 429, 5xx) are retried twice (after 1.5 s and 4 s); a bad key or bad request fails at once.
+* If the model still fails, or no key is set, the question is answered by the built-in model with the same tools and access checks. The answer is marked `"fallback": true`, the page shows "Basic answer", and an `assistant.fallback` audit event records why.
+* Follow-ups: the last 4 questions and answers of the same person are sent along, so "When was that?" works. An earlier answer the current policy would no longer allow is left out.

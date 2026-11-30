@@ -8,6 +8,8 @@ All providers share one neutral message format::
 
 * ``AnthropicProvider`` - Anthropic Messages API (``tool_use`` blocks).
 * ``OpenAIProvider``    - any OpenAI-compatible Chat Completions endpoint.
+* ``GeminiProvider``    - Google Gemini through its OpenAI-compatible endpoint (free tier
+  with a Google AI Studio key); keeps Gemini's thought signatures on tool calls.
 * ``OfflineProvider``   - a deterministic, extractive tool-using agent that needs no
   network or API key.  It follows the same tool protocol, so the whole pipeline
   (authorisation, tools, citations, leak guard) is exercised identically.
@@ -16,6 +18,8 @@ from __future__ import annotations
 
 import json
 import re
+import sys
+import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
@@ -28,6 +32,7 @@ class ToolCall:
     id: str
     name: str
     args: dict[str, Any]
+    extra: dict[str, Any] = field(default_factory=dict)  # provider data to send back unchanged (Gemini signatures)
 
 
 @dataclass
@@ -40,9 +45,36 @@ class LLMError(RuntimeError):
     pass
 
 
+# Busy or briefly failing services are retried; anything else (bad key, bad request) fails at once.
+_RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
+_RETRY_WAITS = (1.5, 4.0)
+
+
+def _post(url: str, body: dict, headers: dict, label: str):
+    """POST with a short retry on rate limits and server errors. Raises LLMError with a safe message."""
+    import httpx
+
+    last = ""
+    for attempt in range(len(_RETRY_WAITS) + 1):
+        try:
+            r = httpx.post(url, json=body, headers=headers, timeout=60)
+        except httpx.HTTPError as exc:
+            last = f"{label} unreachable: {type(exc).__name__}"
+        else:
+            if r.status_code < 400:
+                return r.json()
+            detail = r.text[:300].replace("\n", " ")
+            last = f"{label} returned {r.status_code}: {detail}"
+            if r.status_code not in _RETRY_STATUS:
+                break
+        if attempt < len(_RETRY_WAITS):
+            print(f"[assistant] {last}; retrying", file=sys.stderr, flush=True)
+            time.sleep(_RETRY_WAITS[attempt])
+    raise LLMError(last)
+
+
 class LLMProvider(ABC):
     name = "base"
-
     def __init__(self, model: str):
         self.model = model
 
@@ -58,7 +90,7 @@ class AnthropicProvider(LLMProvider):
     name = "anthropic"
 
     def __init__(self, model: str, api_key: str, base_url: str = ""):
-        super().__init__(model)
+        super().__init__(model or "claude-sonnet-5-5")
         if not api_key:
             raise LLMError("LLM_API_KEY is required for the Anthropic provider")
         self._key = api_key
@@ -86,17 +118,9 @@ class AnthropicProvider(LLMProvider):
         return out
 
     def complete(self, system, messages, tools) -> LLMResponse:
-        import httpx
-
         body = {"model": self.model, "max_tokens": 1024, "system": system, "messages": self._convert(messages),
                 "tools": tools}
-        try:
-            r = httpx.post(self._url, json=body, timeout=60,
-                           headers={"x-api-key": self._key, "anthropic-version": "2023-06-01"})
-            r.raise_for_status()
-        except Exception as exc:  # httpx.HTTPError and network failures
-            raise LLMError(f"Anthropic request failed: {exc}") from exc
-        data = r.json()
+        data = _post(self._url, body, {"x-api-key": self._key, "anthropic-version": "2023-06-01"}, "Anthropic")
         text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         calls = [ToolCall(b["id"], b["name"], b.get("input") or {})
                  for b in data.get("content", []) if b.get("type") == "tool_use"]
@@ -106,51 +130,87 @@ class AnthropicProvider(LLMProvider):
 # ---------------------------------------------------------------------------------------
 class OpenAIProvider(LLMProvider):
     name = "openai"
+    label = "LLM"
+    default_url = "https://api.openai.com/v1"
+    default_model = "gpt-4o-mini"
 
-    def __init__(self, model: str, api_key: str, base_url: str = ""):
-        super().__init__(model)
+    def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = ""):
+        super().__init__(model or self.default_model)
         if not api_key:
-            raise LLMError("LLM_API_KEY is required for the OpenAI-compatible provider")
+            raise LLMError("LLM_API_KEY is required for this provider")
         self._key = api_key
-        self._url = (base_url or "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+        self._url = (base_url or self.default_url).rstrip("/") + "/chat/completions"
+        self._effort = reasoning_effort
+
+    def _tool_call_out(self, tc: dict, first: bool) -> dict:
+        out = {"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": json.dumps(tc["args"])}}
+        if tc.get("extra"):
+            out.update(tc["extra"])
+        return out
 
     @staticmethod
-    def _convert(system: str, messages: list[dict]) -> list[dict]:
+    def _tool_spec(t: dict) -> dict:
+        fn: dict[str, Any] = {"name": t["name"], "description": t["description"]}
+        # A tool without inputs is sent without "parameters" (Gemini rejects an object with no properties).
+        if t["input_schema"].get("properties"):
+            fn["parameters"] = t["input_schema"]
+        return {"type": "function", "function": fn}
+
+    def _convert(self, system: str, messages: list[dict]) -> list[dict]:
         out: list[dict] = [{"role": "system", "content": system}]
         for m in messages:
             if m["role"] == "assistant":
                 msg: dict[str, Any] = {"role": "assistant", "content": m.get("content") or None}
                 if m.get("tool_calls"):
-                    msg["tool_calls"] = [{"id": tc["id"], "type": "function",
-                                          "function": {"name": tc["name"], "arguments": json.dumps(tc["args"])}}
-                                         for tc in m["tool_calls"]]
+                    msg["tool_calls"] = [self._tool_call_out(tc, i == 0) for i, tc in enumerate(m["tool_calls"])]
                 out.append(msg)
             elif m["role"] == "tool":
-                out.append({"role": "tool", "tool_call_id": m["tool_call_id"], "content": m["content"]})
+                out.append({"role": "tool", "tool_call_id": m["tool_call_id"], "name": m.get("name", ""),
+                            "content": m["content"]})
             else:
-                out.append({"role": "user", "content": m["content"]})
+                out.append({"role": m["role"] if m["role"] in ("user", "assistant") else "user", "content": m["content"]})
         return out
 
     def complete(self, system, messages, tools) -> LLMResponse:
-        import httpx
-
-        body = {"model": self.model, "messages": self._convert(system, messages),
-                "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"],
-                                                            "parameters": t["input_schema"]}} for t in tools]}
+        body: dict[str, Any] = {
+            "model": self.model, "messages": self._convert(system, messages),
+            "tools": [self._tool_spec(t) for t in tools]}
+        if self._effort:
+            body["reasoning_effort"] = self._effort
+        data = _post(self._url, body, {"Authorization": f"Bearer {self._key}"}, self.label)
         try:
-            r = httpx.post(self._url, json=body, timeout=60, headers={"Authorization": f"Bearer {self._key}"})
-            r.raise_for_status()
-        except Exception as exc:  # httpx.HTTPError and network failures
-            raise LLMError(f"LLM request failed: {exc}") from exc
-        msg = r.json()["choices"][0]["message"]
+            msg = data["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LLMError(f"{self.label} returned no answer") from exc
         calls = []
-        for tc in msg.get("tool_calls") or []:
+        for i, tc in enumerate(msg.get("tool_calls") or []):
             try:
                 args = json.loads(tc["function"].get("arguments") or "{}")
             except json.JSONDecodeError:
                 args = {}
-            calls.append(ToolCall(tc["id"], tc["function"]["name"], args))
+            extra = {"extra_content": tc["extra_content"]} if tc.get("extra_content") else {}
+            calls.append(ToolCall(tc.get("id") or f"call_{i}", tc["function"]["name"], args, extra))
         return LLMResponse(msg.get("content") or "", calls)
+
+
+class GeminiProvider(OpenAIProvider):
+    """Google Gemini via https://generativelanguage.googleapis.com/v1beta/openai/ (key from Google AI Studio).
+
+    Gemini signs its tool calls ("thought signatures") and rejects a follow-up that drops them, so each
+    signature is sent back with its call; a call without one gets Google's documented placeholder."""
+    name = "gemini"
+    label = "Gemini"
+    default_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+    default_model = "gemini-flash-latest"
+
+    def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = "low"):
+        super().__init__(model, api_key, base_url, reasoning_effort)
+
+    def _tool_call_out(self, tc: dict, first: bool) -> dict:
+        out = super()._tool_call_out(tc, first)
+        if first and "extra_content" not in out:
+            out["extra_content"] = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+        return out
 
 
 # ---------------------------------------------------------------------------------------
@@ -260,9 +320,13 @@ class OfflineProvider(LLMProvider):
 
 
 def make_provider() -> LLMProvider:
-    p = settings.llm_provider.lower()
+    p = settings.llm_provider.strip().lower()
     if p == "anthropic":
         return AnthropicProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url)
+    if p == "gemini":
+        return GeminiProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url,
+                              settings.llm_reasoning_effort or "low")
     if p == "openai":
-        return OpenAIProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url)
+        return OpenAIProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url,
+                              settings.llm_reasoning_effort)
     return OfflineProvider()
