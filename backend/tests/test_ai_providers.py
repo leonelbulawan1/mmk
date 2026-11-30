@@ -1,7 +1,6 @@
-"""Real model providers: Gemini (OpenAI-compatible), retries, fallback and follow-up questions.
+"""Real model providers: Gemini (generateContent), retries, fallback and follow-up questions.
 No network: httpx.post is replaced by a fake service."""
 import json
-import json as json_mod
 
 import httpx
 import pytest
@@ -15,7 +14,7 @@ from .test_ai import TODAY, _ask, policy  # noqa: F401  (fixture)
 
 
 class FakeService:
-    """Answers like Gemini: first a signed tool call, then text that cites what the tool returned."""
+    """Answers like Gemini's generateContent: a signed search call, then get_entry, then cited text."""
 
     def __init__(self, statuses=()):
         self.requests: list[dict] = []
@@ -26,20 +25,16 @@ class FakeService:
         req = httpx.Request("POST", url)
         if self.statuses:
             return httpx.Response(self.statuses.pop(0), json={"error": "busy"}, request=req)
-        tool_msgs = [m for m in json["messages"] if m["role"] == "tool"]
-        if not tool_msgs:
-            msg = {"role": "assistant", "content": None, "tool_calls": [{
-                "id": "c1", "type": "function", "extra_content": {"google": {"thought_signature": "SIG-1"}},
-                "function": {"name": "search_entries", "arguments": '{"query": "picnic"}'}}]}
-        elif len(tool_msgs) == 1:
-            found = json_mod.loads(tool_msgs[0]["content"])
-            first = (found.get("results") or found.get("entries") or [{}])[0] if isinstance(found, dict) else found[0]
-            msg = {"role": "assistant", "content": "", "tool_calls": [{
-                "id": "c2", "type": "function",
-                "function": {"name": "get_entry", "arguments": json_mod.dumps({"entry_id": first.get("entry_id")})}}]}
+        results = [p["functionResponse"] for c in json["contents"] for p in c["parts"] if "functionResponse" in p]
+        if not results:
+            parts = [{"thought": True, "text": "Let me search."},
+                     {"functionCall": {"name": "search_entries", "args": {"query": "picnic"}}, "thoughtSignature": "SIG-1"}]
+        elif len(results) == 1:
+            first = (results[0]["response"].get("results") or [{}])[0]
+            parts = [{"functionCall": {"name": "get_entry", "args": {"entry_id": first.get("entry_id")}}}]
         else:
-            msg = {"role": "assistant", "content": "She wrote about a family picnic [2018-03-10]."}
-        return httpx.Response(200, json={"choices": [{"message": msg}]}, request=req)
+            parts = [{"text": "She wrote about a family picnic [2018-03-10]."}]
+        return httpx.Response(200, json={"candidates": [{"content": {"role": "model", "parts": parts}}]}, request=req)
 
 
 @pytest.fixture()
@@ -51,28 +46,46 @@ def fake(monkeypatch):
 
 
 def test_gemini_defaults_and_request_shape(fake):
-    g = GeminiProvider("", "test-key")
+    g = GeminiProvider("", "AQ.test-key")
     assert g.describe() == {"provider": "gemini", "model": "gemini-flash-latest"}
     first = g.complete("sys", [{"role": "user", "content": "picnic?"}], TOOL_SPECS)
     req = fake.requests[0]
-    assert req["url"] == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-    assert req["headers"]["Authorization"] == "Bearer test-key"
-    assert req["body"]["reasoning_effort"] == "low"
-    no_input = next(t for t in req["body"]["tools"] if t["function"]["name"] == "my_letters")
-    assert "parameters" not in no_input["function"]  # Gemini rejects an object with no properties
-    assert first.tool_calls[0].extra == {"extra_content": {"google": {"thought_signature": "SIG-1"}}}
+    assert req["url"] == "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
+    # The key goes in x-goog-api-key, never as a Bearer token ("AQ." keys are refused as Bearer tokens).
+    assert req["headers"] == {"x-goog-api-key": "AQ.test-key"}
+    assert req["body"]["systemInstruction"] == {"parts": [{"text": "sys"}]}
+    decls = req["body"]["tools"][0]["functionDeclarations"]
+    assert "parameters" not in next(d for d in decls if d["name"] == "my_letters")
+    assert first.text == ""  # the thinking summary is not part of the answer
+    assert first.tool_calls[0].extra == {"thoughtSignature": "SIG-1"}
 
 
-def test_gemini_signature_is_sent_back_with_its_tool_call(fake):
+def test_old_openai_style_base_url_still_works():
+    g = GeminiProvider("", "k", "https://generativelanguage.googleapis.com/v1beta/openai/")
+    assert g._url.endswith("/v1beta/models/gemini-flash-latest:generateContent")
+
+
+def test_gemini_signature_and_results_are_sent_back(fake):
     g = GeminiProvider("", "k")
     call = g.complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS).tool_calls[0]
     history = [{"role": "user", "content": "q"},
                {"role": "assistant", "content": "", "tool_calls": [
                    {"id": call.id, "name": call.name, "args": call.args, "extra": call.extra}]},
-               {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": "{}"}]
+               {"role": "tool", "tool_call_id": call.id, "name": call.name, "content": '{"results": [], "count": 0}'}]
     g.complete("sys", history, TOOL_SPECS)
-    sent = fake.requests[1]["body"]["messages"][2]["tool_calls"][0]
-    assert sent["extra_content"]["google"]["thought_signature"] == "SIG-1"
+    contents = fake.requests[1]["body"]["contents"]
+    assert contents[1] == {"role": "model", "parts": [
+        {"functionCall": {"name": "search_entries", "args": {"query": "picnic"}}, "thoughtSignature": "SIG-1"}]}
+    assert contents[2] == {"role": "user", "parts": [
+        {"functionResponse": {"name": "search_entries", "response": {"results": [], "count": 0}}}]}
+
+
+def test_a_call_without_signature_gets_the_placeholder():
+    g = GeminiProvider("", "k")
+    out = g._contents([{"role": "assistant", "content": "", "tool_calls": [
+        {"id": "a", "name": "my_letters", "args": {}}, {"id": "b", "name": "entries_about_me", "args": {}}]}])
+    assert out[0]["parts"][0]["thoughtSignature"] == GeminiProvider.SKIP_SIGNATURE
+    assert "thoughtSignature" not in out[0]["parts"][1]  # only the first call of a turn carries one
 
 
 def test_busy_service_is_retried(monkeypatch):

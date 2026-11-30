@@ -8,8 +8,8 @@ All providers share one neutral message format::
 
 * ``AnthropicProvider`` - Anthropic Messages API (``tool_use`` blocks).
 * ``OpenAIProvider``    - any OpenAI-compatible Chat Completions endpoint.
-* ``GeminiProvider``    - Google Gemini through its OpenAI-compatible endpoint (free tier
-  with a Google AI Studio key); keeps Gemini's thought signatures on tool calls.
+* ``GeminiProvider``    - Google Gemini's own REST API (free tier with a Google AI Studio
+  key); keeps Gemini's thought signatures on tool calls.
 * ``OfflineProvider``   - a deterministic, extractive tool-using agent that needs no
   network or API key.  It follows the same tool protocol, so the whole pipeline
   (authorisation, tools, citations, leak guard) is exercised identically.
@@ -193,24 +193,88 @@ class OpenAIProvider(LLMProvider):
         return LLMResponse(msg.get("content") or "", calls)
 
 
-class GeminiProvider(OpenAIProvider):
-    """Google Gemini via https://generativelanguage.googleapis.com/v1beta/openai/ (key from Google AI Studio).
+class GeminiProvider(LLMProvider):
+    """Google Gemini through its own REST API (generateContent), key from Google AI Studio.
 
-    Gemini signs its tool calls ("thought signatures") and rejects a follow-up that drops them, so each
-    signature is sent back with its call; a call without one gets Google's documented placeholder."""
+    * The key goes in the ``x-goog-api-key`` header. New AI Studio keys ("AQ." auth keys) are refused as
+      ``Authorization: Bearer`` tokens, which the OpenAI-compatible endpoint needs; this header works for
+      both the new and the older ("AIza") keys.
+    * Gemini signs its tool calls ("thought signatures") and rejects a follow-up that drops them, so each
+      signature is sent back on its call; a call without one gets Google's documented placeholder."""
     name = "gemini"
-    label = "Gemini"
-    default_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+    default_url = "https://generativelanguage.googleapis.com/v1beta"
     default_model = "gemini-flash-latest"
+    SKIP_SIGNATURE = "skip_thought_signature_validator"
 
-    def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = "low"):
-        super().__init__(model, api_key, base_url, reasoning_effort)
+    def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = ""):
+        super().__init__(model or self.default_model)
+        if not api_key:
+            raise LLMError("LLM_API_KEY is required for the Gemini provider")
+        self._key = api_key.strip()
+        base = (base_url or self.default_url).rstrip("/")
+        if base.endswith("/openai"):  # an older setting pointed at the OpenAI-compatible path
+            base = base[: -len("/openai")]
+        self._url = f"{base}/models/{self.model}:generateContent"
 
-    def _tool_call_out(self, tc: dict, first: bool) -> dict:
-        out = super()._tool_call_out(tc, first)
-        if first and "extra_content" not in out:
-            out["extra_content"] = {"google": {"thought_signature": "skip_thought_signature_validator"}}
+    @staticmethod
+    def _declaration(t: dict) -> dict:
+        d: dict[str, Any] = {"name": t["name"], "description": t["description"]}
+        if t["input_schema"].get("properties"):  # Gemini rejects an object with no properties
+            d["parameters"] = t["input_schema"]
+        return d
+
+    def _contents(self, messages: list[dict]) -> list[dict]:
+        out: list[dict] = []
+        for m in messages:
+            if m["role"] == "assistant":
+                parts: list[dict] = []
+                if m.get("content"):
+                    parts.append({"text": m["content"]})
+                for i, tc in enumerate(m.get("tool_calls", [])):
+                    part: dict[str, Any] = {"functionCall": {"name": tc["name"], "args": tc["args"]}}
+                    sig = (tc.get("extra") or {}).get("thoughtSignature")
+                    if sig or i == 0:
+                        part["thoughtSignature"] = sig or self.SKIP_SIGNATURE
+                    parts.append(part)
+                out.append({"role": "model", "parts": parts or [{"text": ""}]})
+            elif m["role"] == "tool":
+                try:
+                    result = json.loads(m["content"])
+                except (TypeError, ValueError):
+                    result = {"result": m["content"]}
+                if not isinstance(result, dict):
+                    result = {"result": result}
+                part = {"functionResponse": {"name": m.get("name", ""), "response": result}}
+                # All results of one turn go back together, in one user message.
+                if out and out[-1]["role"] == "user" and "functionResponse" in out[-1]["parts"][0]:
+                    out[-1]["parts"].append(part)
+                else:
+                    out.append({"role": "user", "parts": [part]})
+            else:
+                out.append({"role": "user", "parts": [{"text": m["content"]}]})
         return out
+
+    def complete(self, system, messages, tools) -> LLMResponse:
+        body = {"systemInstruction": {"parts": [{"text": system}]},
+                "contents": self._contents(messages),
+                "tools": [{"functionDeclarations": [self._declaration(t) for t in tools]}],
+                "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048}}
+        data = _post(self._url, body, {"x-goog-api-key": self._key}, "Gemini")
+        cands = data.get("candidates") or []
+        if not cands:
+            reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")
+            raise LLMError(f"Gemini returned no answer ({reason})")
+        text, calls = [], []
+        for i, p in enumerate((cands[0].get("content") or {}).get("parts") or []):
+            if p.get("thought"):
+                continue  # thinking summaries are not part of the answer
+            if "functionCall" in p:
+                fc = p["functionCall"]
+                extra = {"thoughtSignature": p["thoughtSignature"]} if p.get("thoughtSignature") else {}
+                calls.append(ToolCall(fc.get("id") or f"call_{i}", fc.get("name", ""), fc.get("args") or {}, extra))
+            elif p.get("text"):
+                text.append(p["text"])
+        return LLMResponse("".join(text), calls)
 
 
 # ---------------------------------------------------------------------------------------
@@ -324,8 +388,7 @@ def make_provider() -> LLMProvider:
     if p == "anthropic":
         return AnthropicProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url)
     if p == "gemini":
-        return GeminiProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url,
-                              settings.llm_reasoning_effort or "low")
+        return GeminiProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url)
     if p == "openai":
         return OpenAIProvider(settings.llm_model, settings.llm_api_key, settings.llm_base_url,
                               settings.llm_reasoning_effort)
