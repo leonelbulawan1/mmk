@@ -136,7 +136,7 @@ export default function Assistant() {
                 {(bens.data || []).filter((b) => b.active).map((b) => <option key={b.handle} value={b.handle}>{b.display_name}</option>)}
               </select>
               {asHandle && scope.data && (
-                <Link to="/access" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-700 hover:underline" title="Access permissions">
+                <Link to="/policy?view=access" className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-ink-700 hover:underline" title="Access permissions">
                   <NavIcon name="access" size={14} />
                   {count(scope.data.readable_entries, 'entry', 'entries')} · {count(scope.data.letters, 'letter', 'letters')}
                   {scope.data.entries > scope.data.readable_entries && <span className="text-ink-400">· {scope.data.entries - scope.data.readable_entries} date only</span>}

@@ -11,7 +11,7 @@ test('a level explains itself in a window, and titles open the entry', async ({ 
   await why.getByRole('button', { name: 'Close' }).click()
   await page.locator('tbody tr').filter({ hasText: 'Garden' }).getByRole('button', { name: /^Garden,/ }).click()
   await expect(page.getByRole('dialog').getByText('Diary entry')).toBeVisible()
-  await expect(page).toHaveURL(/\/access/)
+  await expect(page).toHaveURL(/\/policy\?view=access/)
 })
 
 test('names stay at the top while the table scrolls', async ({ page }) => {
@@ -38,4 +38,11 @@ test('same layout as the Entry page: letters by recipient, diary by year, one se
   await page.getByRole('button', { name: 'Clear search' }).click()
   await expect(box).toHaveValue('')
   await expect(page.getByRole('button', { name: /: Hidden$/ }).first()).toHaveText('—')  // hidden is a quiet dash
+})
+
+test('Access is a tab of Legacy policy, not a menu item', async ({ page }) => {
+  await expect(page).toHaveURL(/\/policy\?view=access/)
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Access permissions' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Policy' }).click()
+  await expect(page.getByLabel('Policy source')).toBeVisible()
 })

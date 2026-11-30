@@ -9,7 +9,7 @@ import NavIcon from './NavIcon'
 const OWNER_NAV = [
   [null, [['/dashboard', 'Dashboard', 'dashboard'], ['/entries', 'Entry', 'entries']]],
   ['Legacy', [['/beneficiaries', 'Beneficiaries', 'people'], ['/policy', 'Legacy policy', 'policy'],
-    ['/access', 'Access permissions', 'access'], ['/assistant', 'AI assistant', 'assistant']]],
+    ['/assistant', 'AI assistant', 'assistant']]],
   ['Account', [['/vault', 'Vault integrity', 'vault'], ['/settings', 'Settings', 'settings']]],
 ]
 const BENEFICIARY_NAV = [

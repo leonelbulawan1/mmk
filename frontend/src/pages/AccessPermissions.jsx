@@ -24,7 +24,7 @@ function totals(entries, decisions) {
   return parts.length ? parts.join(' · ') : 'Nothing'
 }
 
-export default function AccessPermissions() {
+export default function AccessPermissions({ embedded = false }) {
   const [date, setDate] = useState(today())
   const [q, setQ] = useState('')
   const [tab, setTab] = useState('all')
@@ -85,7 +85,7 @@ export default function AccessPermissions() {
 
   return (
     <>
-      <PageHeader title="Access permissions" actions={<Link to="/policy" className="btn-secondary">Edit policy</Link>} />
+      {!embedded && <PageHeader title="Access permissions" actions={<Link to="/policy" className="btn-secondary">Edit policy</Link>} />}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SearchBox className="min-w-[200px] flex-1" value={q} onChange={setQ} placeholder="Search entries and letters" />
@@ -109,7 +109,7 @@ export default function AccessPermissions() {
       ) : (
         <>
           {data.death_triggered && <div className="mb-3"><Alert kind="info">Vault sealed · this is live access</Alert></div>}
-          <div className="card flex max-h-[calc(100dvh-215px)] flex-col overflow-hidden p-0 lg:max-h-[calc(100dvh-160px)]">
+          <div className={`card flex flex-col overflow-hidden p-0 ${embedded ? 'max-h-[calc(100dvh-265px)] lg:max-h-[calc(100dvh-210px)]' : 'max-h-[calc(100dvh-215px)] lg:max-h-[calc(100dvh-160px)]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-300 px-4 py-2 text-xs text-ink-400">
               <span>Access on {fmtDate(data.date)}</span>
               <span className="flex flex-wrap items-center gap-1.5">

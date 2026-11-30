@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import AccessPermissions from './AccessPermissions'
 import { api, fmtDate } from '../api'
 import { Alert, PageHeader, Section, Spinner, Tag, useAsync, useToast } from '../components/ui'
 import { Icon } from '../components/NavIcon'
@@ -20,6 +21,10 @@ export default function PolicyEditor() {
   const [source, setSource] = useState('')
   const [result, setResult] = useState(null)
   const [tab, setTab] = useState('rules')
+  // Two views of the same policy: the rules, and what they give each person (Access).
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'access' ? 'access' : 'policy'
+  const setView = (v) => setParams(v === 'access' ? { view: 'access' } : {}, { replace: true })
   const [msg, setMsg] = useState({})
   const [busy, setBusy] = useState(false)
   const [grammar, setGrammar] = useState('')
@@ -61,11 +66,17 @@ export default function PolicyEditor() {
     <>
       <PageHeader title="Legacy policy"
         meta={<><Tag tone="ink">Version {policy.data.version}</Tag>{frozen && <Tag tone="bark">Frozen</Tag>}</>}
-        actions={!frozen && <>
-          <Link to="/access" className="btn-ghost">See access</Link>
+        actions={!frozen && view === 'policy' && <>
           <button className="btn-secondary" disabled={!dirty} onClick={() => setSource(policy.data.source)}>Discard changes</button>
           <button className="btn-primary" disabled={busy || !dirty || !result?.ok} onClick={save}>{busy ? 'Saving…' : 'Save new version'}</button>
         </>} />
+      <div role="tablist" aria-label="Legacy policy" className="mb-4 inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
+        {[['policy', 'Policy'], ['access', 'Access']].map(([v, label]) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+            className={`rounded-md px-4 text-sm font-medium transition-colors ${view === v ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+        ))}
+      </div>
+      {view === 'access' ? <AccessPermissions embedded /> : <>
       {frozen && <div className="mb-4"><Alert kind="warn">This policy is frozen.</Alert></div>}
       {msg.text && <div className="mb-4"><Alert kind={msg.kind} onClose={() => setMsg({})}>{msg.text}</Alert></div>}
 
@@ -134,6 +145,7 @@ export default function PolicyEditor() {
           )}
         </div>
       </div>
+      </>}
     </>
   )
 }

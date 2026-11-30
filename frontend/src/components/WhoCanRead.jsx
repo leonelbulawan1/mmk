@@ -32,7 +32,7 @@ export default function WhoCanRead({ entryId, sealed, bare = false }) {
       {!sealed && people.length > 0 && (
         <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
           <Link to="/policy" className="inline-flex items-center gap-1 text-bark-500 hover:underline">Legacy policy<Icon name="arrow-right" size={12} /></Link>
-          <Link to="/access" className="inline-flex items-center gap-1 text-bark-500 hover:underline">Access permissions<Icon name="arrow-right" size={12} /></Link>
+          <Link to="/policy?view=access" className="inline-flex items-center gap-1 text-bark-500 hover:underline">Access<Icon name="arrow-right" size={12} /></Link>
         </div>
       )}
     </Wrap>
