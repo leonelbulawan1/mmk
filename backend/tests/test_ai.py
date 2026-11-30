@@ -82,7 +82,8 @@ def test_answer_has_date_citations_for_retrieved_entries(db, policy):
     spy = SpyProvider()
     ans = _ask(db, policy, "carla", "Tell me about the family picnic", spy)
     assert "[2018-03-10]" in ans.answer
-    assert ans.citations == [{"entry_id": policy["entries"]["family"].id, "date": "2018-03-10", "access": "verbatim"}]
+    assert ans.citations == [{"entry_id": policy["entries"]["family"].id, "date": "2018-03-10", "access": "verbatim",
+                              "kind": "text"}]
     assert [t["tool"] for t in ans.tool_trace][:2] == ["search_entries", "get_entry"]
 
 
