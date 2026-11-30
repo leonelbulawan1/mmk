@@ -370,7 +370,7 @@ export default function Entries() {
             onChange={(v) => { const p = new URLSearchParams(params); p.delete('kind'); p.delete('review'); p.delete('status'); if (v !== 'all') p.set('kind', v); setParams(p, { replace: true }) }} />
           {(kind === 'text' || kind === 'all') && !reviewOnly && years.length > 1 && !state.loading && (
             <select aria-label="Jump to year" value="" onChange={(e) => jump(e.target.value)}
-              className="input hidden h-[38px] w-auto shrink-0 cursor-pointer py-0 pr-8 text-sm font-medium text-ink-600 sm:block">
+              className="input hidden h-[38px] w-auto shrink-0 py-0 text-sm font-medium text-ink-600 sm:block">
               <option value="">Year</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>

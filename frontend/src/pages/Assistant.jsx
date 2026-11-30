@@ -131,7 +131,7 @@ export default function Assistant() {
           {isOwner && (
             <>
               <label htmlFor="as" className="text-sm font-medium text-ink-600">Preview as</label>
-              <select id="as" className="input w-56 py-1.5" value={asHandle} onChange={(e) => setParams(e.target.value ? { as: e.target.value } : {})}>
+              <select id="as" className="input w-60" value={asHandle} onChange={(e) => setParams(e.target.value ? { as: e.target.value } : {})}>
                 <option value="">Choose a beneficiary…</option>
                 {(bens.data || []).filter((b) => b.active).map((b) => <option key={b.handle} value={b.handle}>{b.display_name}</option>)}
               </select>

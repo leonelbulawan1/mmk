@@ -45,6 +45,16 @@
       checked:border-ink-700 checked:bg-ink-700;
     background-position: center; background-repeat: no-repeat; background-size: 75%;
   }
+  /* Dropdowns (like Bootstrap's .form-select): the browser's arrow is replaced by one chevron, with room for it. */
+  select.input, .select-arrow {
+    @apply cursor-pointer appearance-none pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%235B6478' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.85rem center;
+    background-repeat: no-repeat;
+    background-size: 12px 12px;
+  }
+  .select-arrow { @apply pr-7; background-position: right 0.25rem center; }
+  select.input:disabled { @apply cursor-not-allowed; }
   .checkbox:checked {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3E%3C/svg%3E");
   }

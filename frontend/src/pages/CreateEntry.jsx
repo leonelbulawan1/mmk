@@ -264,7 +264,7 @@ export default function CreateEntry({ modal = false }) {
               {active.length === 0 ? (
                 <span className="text-sm text-bark-600">No beneficiaries yet. <Link className="underline" to="/beneficiaries">Add one</Link></span>
               ) : (
-                <select id="to" required value={form.recipient} onChange={set('recipient')} className={`${bare} cursor-pointer appearance-none`}>
+                <select id="to" required value={form.recipient} onChange={set('recipient')} className={`${bare} select-arrow`}>
                   <option value="">Choose a recipient…</option>
                   {active.map((b) => <option key={b.id} value={b.handle}>{b.display_name}{b.relationship ? ` · ${b.relationship}` : ''}</option>)}
                 </select>
