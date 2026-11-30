@@ -15,7 +15,20 @@ test('a level explains itself in a window, and titles open the entry', async ({ 
 })
 
 test('names stay at the top while the table scrolls', async ({ page }) => {
-  const box = page.locator('.card.overflow-auto')
+  const box = page.getByTestId('access-scroll')
   await box.evaluate((el) => { el.scrollTop = 400 })
   await expect(page.locator('thead th').first()).toBeInViewport()
+})
+
+test('letters come first, diary by year, and filters narrow the list', async ({ page }) => {
+  const sections = page.locator('tbody td[colspan]')
+  await expect(sections.first()).toHaveText('Letters')
+  await expect(sections.nth(1)).toHaveText(/^Diary · \d{4}$/)
+  await page.getByRole('tab', { name: 'Letters' }).click()
+  await expect(page.locator('tbody td[colspan]')).toHaveCount(1)
+  await page.getByRole('tab', { name: 'Diary' }).click()
+  await page.getByLabel('Search entries and letters').fill('garden')
+  await expect(page.locator('tbody tr').filter({ hasText: 'Garden' })).toHaveCount(1)
+  await page.getByLabel('Search entries and letters').fill('')
+  await expect(page.getByRole('button', { name: /: Hidden$/ }).first()).toHaveText('—')  // hidden is a quiet dash
 })

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from ..config import today
 from ..db import get_db
 from ..domain import PolicyFrozenError
-from ..models import PolicyVersion, User
+from ..models import PolicyVersion, User, first_name_of
 from ..policy_lang.to_prolog import translate
 from ..prolog.engine import PrologError
 from ..security import require_living_owner, require_owner
@@ -132,10 +132,13 @@ def matrix(on: date | None = None, after_death: bool = True, owner: User = Depen
         "date": when.isoformat(),
         "death_triggered": bool(owner.death_triggered_at),
         "after_death": after_death or bool(owner.death_triggered_at),
-        "beneficiaries": [{"handle": b.handle, "display_name": b.display_name}
+        "beneficiaries": [{"handle": b.handle, "display_name": b.display_name, "first_name": first_name_of(b),
+                           "relationship": b.relationship or "", "executor": b.id == owner.executor_id}
                           for b in vault_service.beneficiary_rows(db, owner)],
         "entries": [{"id": e.id, "date": e.entry_date.isoformat(), "title": e.title, "kind": e.kind,
-                     "topics": sorted(e.extraction.topics)} for e in entries],
+                     "topics": sorted(e.extraction.topics),
+                     "recipient": getattr(e, "recipient_handle", None) if e.kind == "letter" else None}
+                    for e in entries],
         "decisions": {h: {str(eid): {"level": d.level, "reason": d.reason, "line": _line(d.reason, rule_lines)}
                           for eid, d in ds.items()} for h, ds in result.items()},
     }
