@@ -159,7 +159,7 @@ def test_follow_up_questions_see_the_earlier_turns(db, policy):  # noqa: F811
 
 
 def test_busy_model_hands_over_to_the_next(monkeypatch):
-    svc = FakeService(statuses=[503, 503])  # flash-latest: first try and its one retry
+    svc = FakeService(statuses=[503])  # flash-latest is busy: hand over at once
     monkeypatch.setattr(httpx, "post", svc)
     monkeypatch.setattr(providers, "_RETRY_WAITS", (0, 0))
     monkeypatch.setattr(providers.time, "sleep", lambda s: None)
@@ -167,10 +167,27 @@ def test_busy_model_hands_over_to_the_next(monkeypatch):
     resp = g.complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS)
     assert resp.tool_calls
     assert [r["url"].split("/models/")[1] for r in svc.requests] == [
-        "gemini-flash-latest:generateContent", "gemini-flash-latest:generateContent",
-        "gemini-flash-lite-latest:generateContent"]
+        "gemini-flash-latest:generateContent", "gemini-flash-lite-latest:generateContent"]
     assert g.describe()["model"] == "gemini-flash-lite-latest"
 
 
 def test_model_list_from_settings():
     assert GeminiProvider("gemini-2.5-flash, gemini-2.5-flash-lite", "k").models == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
+
+def test_thinking_is_kept_minimal(fake):
+    GeminiProvider("gemini-flash-latest,gemini-2.5-flash", "k").complete("s", [{"role": "user", "content": "q"}], TOOL_SPECS)
+    assert fake.requests[0]["body"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "minimal"}
+    assert GeminiProvider._thinking("gemini-2.5-flash") == {"thinkingBudget": 0}
+
+
+@needs_prolog
+def test_real_models_answer_in_one_round_from_the_authorised_snapshot(db, policy, fake):  # noqa: F811
+    from .test_ai import SECRETS
+    ans = _ask(db, policy, "carla", "Tell me about the family picnic", GeminiProvider("", "k"))
+    first = json.dumps(fake.requests[0]["body"])
+    assert "DIARY DATA" in first and "mangoes" in first  # carla may read the picnic entry in full
+    for secret in SECRETS.values():
+        assert secret not in first  # entries she may not read never reach the model
+    assert ans.tool_trace[0]["tool"] == "snapshot"
+    assert ans.citations and ans.citations[0]["date"] == "2018-03-10"

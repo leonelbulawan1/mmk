@@ -84,3 +84,8 @@ The model never reads the vault. It can only call these five functions (`backend
 * Rate limits and server errors (408, 409, 429, 5xx) are retried twice (after 1.5 s and 4 s); a bad key or bad request fails at once.
 * If the model still fails, or no key is set, the question is answered by the built-in model with the same tools and access checks. The answer is marked `"fallback": true`, the page shows "Basic answer", and an `assistant.fallback` audit event records why.
 * Follow-ups: the last 4 questions and answers of the same person are sent along, so "When was that?" works. An earlier answer the current policy would no longer allow is left out.
+
+## Speed
+
+* Real models (Gemini, Anthropic, OpenAI-compatible) receive everything the person may see, already rendered at its authorised level by `AuthorizedContext`, in one "DIARY DATA" message, so most answers need a single round trip instead of search → read → answer. The leak guard checks that block before it is sent. Diaries larger than about 60,000 characters use the search tools instead. The built-in model always uses the tools.
+* Gemini runs with minimal thinking (`thinkingLevel: minimal`, or `thinkingBudget: 0` on 2.5 models), a 30-second timeout per request, and a busy model hands over to the next at once.

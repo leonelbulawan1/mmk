@@ -52,7 +52,7 @@ _RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
 _RETRY_WAITS = (1.5, 4.0)
 
 
-def _post(url: str, body: dict, headers: dict, label: str, waits: tuple | None = None):
+def _post(url: str, body: dict, headers: dict, label: str, waits: tuple | None = None, timeout: float = 60):
     """POST with a short retry on rate limits and server errors. Raises LLMError with a safe message."""
     import httpx
 
@@ -60,7 +60,7 @@ def _post(url: str, body: dict, headers: dict, label: str, waits: tuple | None =
     last, status = "", None
     for attempt in range(len(waits) + 1):
         try:
-            r = httpx.post(url, json=body, headers=headers, timeout=60)
+            r = httpx.post(url, json=body, headers=headers, timeout=timeout)
         except httpx.HTTPError as exc:
             last, status = f"{label} unreachable: {type(exc).__name__}", None
         else:
@@ -78,6 +78,9 @@ def _post(url: str, body: dict, headers: dict, label: str, waits: tuple | None =
 
 class LLMProvider(ABC):
     name = "base"
+    # Real models get everything the person may see in one message (one round trip); the built-in
+    # model and test doubles search with the tools.
+    prefers_snapshot = False
     def __init__(self, model: str):
         self.model = model
 
@@ -91,6 +94,7 @@ class LLMProvider(ABC):
 # ---------------------------------------------------------------------------------------
 class AnthropicProvider(LLMProvider):
     name = "anthropic"
+    prefers_snapshot = True
 
     def __init__(self, model: str, api_key: str, base_url: str = ""):
         super().__init__(model or "claude-sonnet-5-5")
@@ -133,6 +137,7 @@ class AnthropicProvider(LLMProvider):
 # ---------------------------------------------------------------------------------------
 class OpenAIProvider(LLMProvider):
     name = "openai"
+    prefers_snapshot = True
     label = "LLM"
     default_url = "https://api.openai.com/v1"
     default_model = "gpt-4o-mini"
@@ -205,6 +210,7 @@ class GeminiProvider(LLMProvider):
     * Gemini signs its tool calls ("thought signatures") and rejects a follow-up that drops them, so each
       signature is sent back on its call; a call without one gets Google's documented placeholder."""
     name = "gemini"
+    prefers_snapshot = True
     default_url = "https://generativelanguage.googleapis.com/v1beta"
     # Tried in order: when one is busy (503), rate-limited (429) or unavailable (404), the next answers.
     default_models = ("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash")
@@ -222,6 +228,22 @@ class GeminiProvider(LLMProvider):
             base = base[: -len("/openai")]
         self._base = base
         self._url = self._url_for(self.models[0])
+
+    @staticmethod
+    def _thinking(model: str) -> dict:
+        # Little thinking: these answers are short and come from text already in hand, and thinking is slow.
+        # 2.5 models take a token budget; newer ones take a level.
+        return {"thinkingBudget": 0} if "2.5" in model and "pro" not in model else {"thinkingLevel": "minimal"}
+
+    def _generate(self, model: str, body: dict, waits):
+        url, headers, label = self._url_for(model), {"x-goog-api-key": self._key}, f"Gemini ({model})"
+        fast = {**body, "generationConfig": {**body["generationConfig"], "thinkingConfig": self._thinking(model)}}
+        try:
+            return _post(url, fast, headers, label, waits, timeout=30)
+        except LLMError as exc:
+            if exc.status != 400 or "think" not in str(exc).lower():
+                raise
+            return _post(url, body, headers, label, waits, timeout=30)  # model without that setting
 
     def _url_for(self, model: str) -> str:
         return f"{self._base}/models/{model}:generateContent"
@@ -273,9 +295,8 @@ class GeminiProvider(LLMProvider):
         for i, model in enumerate(self.models):
             last = i == len(self.models) - 1
             try:
-                # Each model gets one quick retry; the last one gets the full retry.
-                data = _post(self._url_for(model), body, {"x-goog-api-key": self._key}, f"Gemini ({model})",
-                             None if last else (1.0,))
+                # A busy model hands over at once; only the last one is retried.
+                data = self._generate(model, body, None if last else ())
                 self.model = model  # the model that answered (shown with the answer)
                 break
             except LLMError as exc:

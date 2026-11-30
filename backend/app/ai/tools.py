@@ -17,6 +17,7 @@ processing, and unauthorised content is never in memory reachable by the model.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -189,6 +190,26 @@ class AuthorizedContext:
                 self.retrieved[letter["entry_id"]] = {**letter, "access": "verbatim"}
             out.append(dict(letter))
         return {"letters": out, "count": len(out)}
+
+    def snapshot(self, max_chars: int = 60_000) -> dict | None:
+        """Everything this person may see, at its authorised level, in one block - or None when it is too
+        large (then the model searches with the tools instead). Only the pre-filtered views are used, so
+        nothing beyond the tools' own results is ever included. Entries whose content is included count
+        as retrieved, so they can be cited."""
+        entries = sorted(self.views.values(), key=lambda v: v["date"])
+        data = {"entries": entries, "letters": self.letters,
+                "entries_mentioning_me": None if self.about_me is None else
+                {"count": len(self.about_me), "dates": [m["date"] for m in self.about_me]}}
+        if len(json.dumps(data, ensure_ascii=False)) > max_chars:
+            return None
+        for v in entries:
+            if v.get("access") in ("summary", "verbatim"):
+                self.retrieved[int(v["entry_id"])] = v
+        for letter in self.letters:
+            if letter["status"] == "released":
+                self.retrieved[letter["entry_id"]] = {**letter, "access": "verbatim"}
+        self.trace.append({"tool": "snapshot", "args": {"entries": len(entries), "letters": len(self.letters)}})
+        return data
 
     def call(self, name: str, args: dict) -> dict:
         fn = {"search_entries": self.search_entries, "check_access": self.check_access,

@@ -13,8 +13,10 @@ from .tools import TOOL_SPECS, AuthorizedContext
 SYSTEM_PROMPT = """You are MMK, a gentle assistant that helps a beneficiary learn about the recorded life of a \
 diary owner. Follow these rules strictly:
 
-1. Answer ONLY from what the tools return. Never guess, invent, or use outside knowledge about the owner.
-2. Always use search_entries first, then get_entry for the entries you rely on.
+1. Answer ONLY from the diary data you are given or the tools return. Never guess, invent, or use outside \
+knowledge about the owner.
+2. When a DIARY DATA message is present, it already holds everything this person may see: answer from it directly. \
+Otherwise use search_entries first, then get_entry for the entries you rely on.
 3. Every factual statement must cite the entry date in square brackets, e.g. [2019-05-14].
 4. Respect access levels: for "existence" you may only say an entry exists on that date; for "summary" use only the \
 summary; only "verbatim" allows quoting.
@@ -129,8 +131,19 @@ class Assistant:
         if not self.ctx.has_any:
             # Nothing is authorised: do not even contact the model.
             return Answer(NEUTRAL_ANSWER, [], model=self.provider.describe())
-        messages: list[dict] = self._history(history) + [{"role": "user", "content": question}]
+        messages: list[dict] = self._history(history)
         try:
+            # Real models get everything this person may see in one message, so most answers take a single
+            # round trip. The built-in model (and very large diaries) search with the tools instead.
+            data = self.ctx.snapshot() if getattr(self.provider, "prefers_snapshot", False) else None
+            if data is not None:
+                block = json.dumps(data, ensure_ascii=False)
+                self.guard.check(block)
+                messages.append({"role": "user",
+                                 "content": "DIARY DATA (everything I may see, at my access level):\n" + block})
+                messages.append({"role": "assistant",
+                                 "content": "Understood. I will answer only from this data and cite dates."})
+            messages.append({"role": "user", "content": question})
             for _ in range(self.max_rounds):
                 resp = self._guarded_complete(messages)
                 if not resp.tool_calls:

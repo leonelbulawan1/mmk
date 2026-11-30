@@ -74,7 +74,7 @@ def _ask(db, fam, handle, question, provider):
 
 
 def test_system_prompt_requires_grounding_and_citations():
-    for phrase in ("ONLY from what the tools return", "cite the entry date", "not able to share"):
+    for phrase in ("ONLY from the diary data", "cite the entry date", "not able to share"):
         assert phrase in SYSTEM_PROMPT
 
 
