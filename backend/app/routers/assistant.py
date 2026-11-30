@@ -14,7 +14,7 @@ from ..config import settings, today
 from ..db import get_db
 from ..models import QAMessage, User, first_name_of
 from ..prolog.engine import PrologError
-from ..security import current_user, require_beneficiary
+from ..security import current_user, require_beneficiary, require_owner
 from ..services import audit, policy_service, qa_service, vault_service
 from ..services.integrity import ensure_intact
 
@@ -24,6 +24,7 @@ router = APIRouter(prefix="/api", tags=["assistant"])
 class AskIn(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     as_handle: str | None = None  # owner preview only
+    history_after: int | None = None  # "New chat": earlier messages are not used as context
 
 
 def _owner_and_handle(db: Session, user: User, as_handle: str | None) -> tuple[User, str]:
@@ -55,7 +56,7 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
         raise HTTPException(403, f"{owner.display_name} chose not to let the AI assistant answer questions about their "
                                  "diary. Letters and entries they shared can still be read directly.")
     try:
-        answer = qa_service.ask(db, owner, user, handle, body.question, today())
+        answer = qa_service.ask(db, owner, user, handle, body.question, today(), history_after=body.history_after)
     except PrologError as exc:
         audit.record(db, owner.id, user, "assistant.engine_error", {"error": str(exc)[:200]})
         raise HTTPException(503, "The access engine is unavailable, so nothing can be shared right now.")
@@ -63,6 +64,20 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
         print(f"[assistant] {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         raise HTTPException(503, "The AI assistant is unavailable right now. Try again in a few minutes.")
     return answer.to_dict()
+
+
+@router.get("/assistant/scope")
+def scope(as_handle: str, user: User = Depends(require_owner), db: Session = Depends(get_db)):
+    """Owner preview: how much the chosen beneficiary's assistant could draw on after the owner's passing."""
+    owner, handle = _owner_and_handle(db, user, as_handle)
+    try:
+        ctx, _ = qa_service.build_context(db, owner, handle, today(), assume_death=True)
+    except PrologError:
+        raise HTTPException(503, "The access engine is unavailable right now. Try again in a few minutes.")
+    readable = sum(1 for v in ctx.views.values() if v.get("access") in ("summary", "verbatim"))
+    return {"entries": len(ctx.views), "readable_entries": readable,
+            "letters": sum(1 for x in ctx.letters if x["status"] == "released"),
+            "sealed_letters": sum(1 for x in ctx.letters if x["status"] != "released")}
 
 
 @router.get("/assistant/history")

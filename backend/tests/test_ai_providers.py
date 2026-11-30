@@ -195,3 +195,19 @@ def test_real_models_answer_in_one_round_from_the_authorised_snapshot(db, policy
         assert secret not in first  # entries she may not read never reach the model
     assert ans.tool_trace[0]["tool"] == "snapshot"
     assert ans.citations and ans.citations[0]["date"] == "2018-03-10"
+
+
+@needs_prolog
+def test_scope_and_new_chat(client, db, policy):  # noqa: F811
+    from .conftest import login
+    h = login(client, policy["owner"].email)
+    s = client.get("/api/assistant/scope", params={"as_handle": "carla"}, headers=h).json()
+    assert s["entries"] >= 1 and s["readable_entries"] >= 1 and "letters" in s
+    first = client.post("/api/assistant/ask", headers=h, json={"question": "Tell me about the family picnic",
+                                                               "as_handle": "carla"}).json()
+    assert first["message_id"] and first["citations"][0]["kind"] == "text"
+    rec = Recorder()
+    from app.services import qa_service as qs
+    qs.ask(db, policy["owner"], policy["owner"], "carla", "When was that?", TODAY, rec,
+           history_after=first["message_id"])
+    assert [m["role"] for m in rec.messages[0]] == ["user"]  # a new chat: no earlier turns

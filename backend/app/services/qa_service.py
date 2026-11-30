@@ -108,13 +108,16 @@ def build_context(db: Session, owner: User, handle: str, today: date,
 
 
 def ask(db: Session, owner: User, asker: User, handle: str, question: str, today: date,
-        provider: LLMProvider | None = None) -> Answer:
+        provider: LLMProvider | None = None, history_after: int | None = None) -> Answer:
     # The owner's own preview shows what the beneficiary will see after the owner's passing.
     preview = asker.role == "owner"
     ctx, guard = build_context(db, owner, handle, today, assume_death=preview)
     # The last few questions this person asked (as this beneficiary), so follow-ups make sense.
-    recent = db.scalars(select(QAMessage).where(QAMessage.asker_id == asker.id, QAMessage.as_handle == handle)
-                        .order_by(QAMessage.id.desc()).limit(HISTORY_TURNS)).all()
+    # "New chat" on the page passes the id of the last message before it, so older turns are left out.
+    q = select(QAMessage).where(QAMessage.asker_id == asker.id, QAMessage.as_handle == handle)
+    if history_after is not None:
+        q = q.where(QAMessage.id > history_after)
+    recent = db.scalars(q.order_by(QAMessage.id.desc()).limit(HISTORY_TURNS)).all()
     history = [(m.question, m.answer) for m in reversed(recent)]
     try:
         assistant = Assistant(provider or make_provider(), ctx, guard, settings.llm_max_tool_rounds)
@@ -126,11 +129,13 @@ def ask(db: Session, owner: User, asker: User, handle: str, question: str, today
         audit.record(db, owner.id, asker, "assistant.fallback", {"error": str(exc)[:200]}, commit=False)
         answer = Assistant(OfflineProvider(), ctx, guard, settings.llm_max_tool_rounds).ask(question, history)
         answer.model = {**answer.model, "fallback": True}
-    db.add(QAMessage(owner_id=owner.id, asker_id=asker.id, as_handle=handle, question=question,
-                     answer=answer.answer, citations_json=json.dumps(answer.citations)))
+    row = QAMessage(owner_id=owner.id, asker_id=asker.id, as_handle=handle, question=question,
+                    answer=answer.answer, citations_json=json.dumps(answer.citations))
+    db.add(row)
     audit.record(db, owner.id, asker, "assistant.ask",
                  {"as": handle, "preview": preview, "authorised_entries": len(ctx.views), "retrieved": sorted(ctx.retrieved),
                   "citations": [c["date"] for c in answer.citations], "blocked": answer.blocked,
                   "model": answer.model}, commit=False)
     db.commit()
+    answer.message_id = row.id
     return answer

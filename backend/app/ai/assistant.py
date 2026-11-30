@@ -93,6 +93,7 @@ class Answer:
     tool_trace: list[dict] = field(default_factory=list)
     model: dict = field(default_factory=dict)
     blocked: bool = False
+    message_id: int | None = None  # the saved question/answer row
 
     def to_dict(self) -> dict:
         return self.__dict__.copy()
@@ -178,7 +179,10 @@ class Assistant:
 
         cleaned = _CITE.sub(_keep, text).strip()
         cited_dates = list(dict.fromkeys(_CITE.findall(cleaned)))
-        citations = [{"entry_id": valid[d][0], "date": d, "access": valid[d][1]["access"]} for d in cited_dates]
+        letter_ids = {letter["entry_id"] for letter in self.ctx.letters}
+        citations = [{"entry_id": valid[d][0], "date": d, "access": valid[d][1]["access"],
+                      "kind": "letter" if valid[d][0] in letter_ids else valid[d][1].get("kind", "text")}
+                     for d in cited_dates]
         return Answer(cleaned, citations, removed, self.ctx.trace, self.provider.describe())
 
 
