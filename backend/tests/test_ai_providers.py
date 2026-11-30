@@ -187,7 +187,10 @@ def test_real_models_answer_in_one_round_from_the_authorised_snapshot(db, policy
     ans = _ask(db, policy, "carla", "Tell me about the family picnic", GeminiProvider("", "k"))
     first = json.dumps(fake.requests[0]["body"])
     assert "DIARY DATA" in first and "mangoes" in first  # carla may read the picnic entry in full
-    assert '"owner_name": "' + policy["owner"].display_name.split()[0] in first  # answers name the owner
+    data_msg = next(c["parts"][0]["text"] for c in fake.requests[0]["body"]["contents"]
+                    if c["parts"][0].get("text", "").startswith("DIARY DATA"))
+    data = json.loads(data_msg.split("\n", 1)[1])
+    assert data["owner_name"] == policy["owner"].display_name.split()[0]  # answers name the owner
     for secret in SECRETS.values():
         assert secret not in first  # entries she may not read never reach the model
     assert ans.tool_trace[0]["tool"] == "snapshot"
