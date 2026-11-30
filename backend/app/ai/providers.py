@@ -42,7 +42,9 @@ class LLMResponse:
 
 
 class LLMError(RuntimeError):
-    pass
+    def __init__(self, message: str, status: int | None = None):
+        super().__init__(message)
+        self.status = status  # HTTP status from the model service, when there was one
 
 
 # Busy or briefly failing services are retried; anything else (bad key, bad request) fails at once.
@@ -50,27 +52,28 @@ _RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
 _RETRY_WAITS = (1.5, 4.0)
 
 
-def _post(url: str, body: dict, headers: dict, label: str):
+def _post(url: str, body: dict, headers: dict, label: str, waits: tuple | None = None):
     """POST with a short retry on rate limits and server errors. Raises LLMError with a safe message."""
     import httpx
 
-    last = ""
-    for attempt in range(len(_RETRY_WAITS) + 1):
+    waits = _RETRY_WAITS if waits is None else waits
+    last, status = "", None
+    for attempt in range(len(waits) + 1):
         try:
             r = httpx.post(url, json=body, headers=headers, timeout=60)
         except httpx.HTTPError as exc:
-            last = f"{label} unreachable: {type(exc).__name__}"
+            last, status = f"{label} unreachable: {type(exc).__name__}", None
         else:
             if r.status_code < 400:
                 return r.json()
-            detail = r.text[:300].replace("\n", " ")
-            last = f"{label} returned {r.status_code}: {detail}"
+            detail = " ".join(r.text[:300].split())
+            last, status = f"{label} returned {r.status_code}: {detail}", r.status_code
             if r.status_code not in _RETRY_STATUS:
                 break
-        if attempt < len(_RETRY_WAITS):
+        if attempt < len(waits):
             print(f"[assistant] {last}; retrying", file=sys.stderr, flush=True)
-            time.sleep(_RETRY_WAITS[attempt])
-    raise LLMError(last)
+            time.sleep(waits[attempt])
+    raise LLMError(last, status)
 
 
 class LLMProvider(ABC):
@@ -203,18 +206,25 @@ class GeminiProvider(LLMProvider):
       signature is sent back on its call; a call without one gets Google's documented placeholder."""
     name = "gemini"
     default_url = "https://generativelanguage.googleapis.com/v1beta"
-    default_model = "gemini-flash-latest"
+    # Tried in order: when one is busy (503), rate-limited (429) or unavailable (404), the next answers.
+    default_models = ("gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash")
     SKIP_SIGNATURE = "skip_thought_signature_validator"
 
     def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = ""):
-        super().__init__(model or self.default_model)
+        # LLM_MODEL may list several models, comma-separated; empty means the defaults above.
+        self.models = [m.strip() for m in (model or "").split(",") if m.strip()] or list(self.default_models)
+        super().__init__(self.models[0])
         if not api_key:
             raise LLMError("LLM_API_KEY is required for the Gemini provider")
         self._key = api_key.strip()
         base = (base_url or self.default_url).rstrip("/")
         if base.endswith("/openai"):  # an older setting pointed at the OpenAI-compatible path
             base = base[: -len("/openai")]
-        self._url = f"{base}/models/{self.model}:generateContent"
+        self._base = base
+        self._url = self._url_for(self.models[0])
+
+    def _url_for(self, model: str) -> str:
+        return f"{self._base}/models/{model}:generateContent"
 
     @staticmethod
     def _declaration(t: dict) -> dict:
@@ -259,7 +269,23 @@ class GeminiProvider(LLMProvider):
                 "contents": self._contents(messages),
                 "tools": [{"functionDeclarations": [self._declaration(t) for t in tools]}],
                 "generationConfig": {"temperature": 0.3, "maxOutputTokens": 2048}}
-        data = _post(self._url, body, {"x-goog-api-key": self._key}, "Gemini")
+        data, error = None, None
+        for i, model in enumerate(self.models):
+            last = i == len(self.models) - 1
+            try:
+                # Each model gets one quick retry; the last one gets the full retry.
+                data = _post(self._url_for(model), body, {"x-goog-api-key": self._key}, f"Gemini ({model})",
+                             None if last else (1.0,))
+                self.model = model  # the model that answered (shown with the answer)
+                break
+            except LLMError as exc:
+                error = exc
+                if exc.status not in (404, 429, 500, 502, 503, 504) or last:
+                    raise
+                print(f"[assistant] {model} unavailable ({exc.status}); trying {self.models[i + 1]}",
+                      file=sys.stderr, flush=True)
+        if data is None:
+            raise error or LLMError("Gemini returned no answer")
         cands = data.get("candidates") or []
         if not cands:
             reason = (data.get("promptFeedback") or {}).get("blockReason", "no candidates")

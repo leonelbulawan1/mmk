@@ -23,7 +23,7 @@ question ──► Prolog decides access FIRST (access_rules.pl)
 | Setting | Provider | Model | When to use |
 |---|---|---|---|
 | `LLM_PROVIDER=offline` (default) | Built-in extractive agent (`OfflineProvider`) | `alaala-extractive-1` | Demos, tests and free hosting. Deterministic: it only arranges sentences the tools returned. No external service, no API key |
-| `LLM_PROVIDER=gemini` | Google Gemini REST API, `generateContent` (`GeminiProvider`) | `gemini-flash-latest` (`LLM_MODEL`) | Natural answers on Google's free tier (key from Google AI Studio). The key goes in `x-goog-api-key`, so new "AQ." keys work. Keeps Gemini's thought signatures on tool calls |
+| `LLM_PROVIDER=gemini` | Google Gemini REST API, `generateContent` (`GeminiProvider`) | `gemini-flash-latest`, then `gemini-flash-lite-latest`, then `gemini-2.5-flash` when one is busy (`LLM_MODEL`, comma-separated) | Natural answers on Google's free tier (key from Google AI Studio). The key goes in `x-goog-api-key`, so new "AQ." keys work. Keeps Gemini's thought signatures on tool calls |
 | `LLM_PROVIDER=anthropic` | Anthropic Messages API (`AnthropicProvider`) | `claude-sonnet-5-5` (`LLM_MODEL`) | Natural, fluent answers |
 | `LLM_PROVIDER=openai` | Any OpenAI-compatible endpoint (`OpenAIProvider`) | set `LLM_MODEL`, `LLM_BASE_URL` | Other hosted or local models |
 

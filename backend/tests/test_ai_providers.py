@@ -92,7 +92,7 @@ def test_busy_service_is_retried(monkeypatch):
     svc = FakeService(statuses=[429, 503])
     monkeypatch.setattr(httpx, "post", svc)
     monkeypatch.setattr(providers, "_RETRY_WAITS", (0, 0))
-    resp = GeminiProvider("", "k").complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS)
+    resp = GeminiProvider("gemini-flash-latest", "k").complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS)
     assert resp.tool_calls and len(svc.requests) == 3
 
 
@@ -156,3 +156,21 @@ def test_follow_up_questions_see_the_earlier_turns(db, policy):  # noqa: F811
     assert [m["role"] for m in first_call[:3]] == ["user", "assistant", "user"]
     assert first_call[0]["content"] == "Tell me about the family picnic"
     assert first_call[2]["content"] == "When was that?"
+
+
+def test_busy_model_hands_over_to_the_next(monkeypatch):
+    svc = FakeService(statuses=[503, 503])  # flash-latest: first try and its one retry
+    monkeypatch.setattr(httpx, "post", svc)
+    monkeypatch.setattr(providers, "_RETRY_WAITS", (0, 0))
+    monkeypatch.setattr(providers.time, "sleep", lambda s: None)
+    g = GeminiProvider("", "k")
+    resp = g.complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS)
+    assert resp.tool_calls
+    assert [r["url"].split("/models/")[1] for r in svc.requests] == [
+        "gemini-flash-latest:generateContent", "gemini-flash-latest:generateContent",
+        "gemini-flash-lite-latest:generateContent"]
+    assert g.describe()["model"] == "gemini-flash-lite-latest"
+
+
+def test_model_list_from_settings():
+    assert GeminiProvider("gemini-2.5-flash, gemini-2.5-flash-lite", "k").models == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
