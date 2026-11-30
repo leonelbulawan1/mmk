@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import PolicyCode from '../components/PolicyCode'
 import AccessPermissions from './AccessPermissions'
 import { api, fmtDate } from '../api'
-import { Alert, PageHeader, Section, Spinner, Tag, useAsync, useToast } from '../components/ui'
+import { Alert, ConfirmDialog, PageHeader, Section, Spinner, Tag, useAsync, useToast } from '../components/ui'
 import { Icon } from '../components/NavIcon'
 
 const CHEATSHEET = [
@@ -14,6 +15,16 @@ const CHEATSHEET = [
   ['deny jose access to entries about "health";', 'Deny always wins over allow'],
   ['release letters to maria after death;', 'Open letters addressed to someone'],
 ]
+
+// Rule kinds in plain words, each with its own colour.
+const RULE_TAG = {
+  grant: ['Allow', 'bg-sage-100 text-sage-600'], denial: ['Deny', 'bg-rose-100 text-rose-600'],
+  group: ['Group', 'bg-cream-200 text-ink-600'], letterrelease: ['Letters', 'bg-[#FBF0D9] text-bark-600'],
+}
+function RuleTag({ type }) {
+  const [label, cls] = RULE_TAG[type] || [type, 'bg-cream-200 text-ink-600']
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
+}
 
 export default function PolicyEditor() {
   const policy = useAsync(() => api('/api/policy'))
@@ -29,6 +40,9 @@ export default function PolicyEditor() {
   const [busy, setBusy] = useState(false)
   const [grammar, setGrammar] = useState('')
   const textRef = useRef(null)
+  const [pendingSample, setPendingSample] = useState(null)
+  const [leaveTo, setLeaveTo] = useState(null)  // a link clicked while there are unsaved changes
+  const navigate = useNavigate()
   const toast = useToast()
 
   useEffect(() => { if (policy.data) setSource(policy.data.source) }, [policy.data])
@@ -39,6 +53,26 @@ export default function PolicyEditor() {
     }, 350)
     return () => clearTimeout(t)
   }, [source, policy.data])
+
+  // Unsaved changes: closing the tab asks (browser), and links inside MMK ask (our window).
+  // The listeners stay on and read the latest state, so a click right after typing is caught too.
+  const unsavedRef = useRef(false)
+  unsavedRef.current = !!policy.data && source !== policy.data.source
+  useEffect(() => {
+    const onUnload = (e) => { if (unsavedRef.current) { e.preventDefault(); e.returnValue = '' } }
+    const onClick = (e) => {
+      if (!unsavedRef.current) return
+      const a = e.target.closest?.('a[href]')
+      if (!a || a.target === '_blank' || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+      const url = new URL(a.href, window.location.href)
+      if (url.origin !== window.location.origin || url.pathname === '/policy') return
+      e.preventDefault(); e.stopPropagation()
+      setLeaveTo(url.pathname + url.search)
+    }
+    window.addEventListener('beforeunload', onUnload)
+    document.addEventListener('click', onClick, true)
+    return () => { window.removeEventListener('beforeunload', onUnload); document.removeEventListener('click', onClick, true) }
+  }, [])
 
   if (policy.loading) return <Spinner label="Loading your legacy policy" />
   if (policy.error) return <Alert>{policy.error}</Alert>
@@ -59,8 +93,10 @@ export default function PolicyEditor() {
     const lines = source.split('\n')
     const start = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0)
     el.focus(); el.setSelectionRange(start, start + (lines[line - 1] || '').length)
+    el.scrollTop = Math.max(0, (line - 3) * 24)
   }
-  const lineCount = source.split('\n').length
+  // Samples replace the whole policy: ask first when there are unsaved changes.
+  const useSample = (s) => (dirty ? setPendingSample(s) : setSource(s.source))
 
   return (
     <>
@@ -87,13 +123,8 @@ export default function PolicyEditor() {
             actions={<span className="text-xs font-medium">{result ? (result.ok
               ? <span className="rounded-full bg-sage-100 px-2.5 py-1 text-sage-600">Valid · {result.rules.length} rules</span>
               : <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-600">{result.errors.length} error{result.errors.length === 1 ? '' : 's'}</span>) : <span className="text-ink-400">Checking…</span>}</span>}>
-            <div className="flex font-mono text-sm">
-              <div aria-hidden className="select-none rounded-bl-2xl bg-cream-200/60 px-3 py-4 text-right leading-6 text-ink-400">
-                {Array.from({ length: lineCount }, (_, i) => <div key={i}>{i + 1}</div>)}
-              </div>
-              <textarea ref={textRef} spellCheck={false} readOnly={frozen} value={source} onChange={(e) => setSource(e.target.value)}
-                aria-label="Policy source" className="min-h-[480px] w-full resize-y bg-transparent px-4 py-4 leading-6 text-ink-700 focus:outline-none" style={{ tabSize: 2 }} />
-            </div>
+            <PolicyCode ref={textRef} value={source} onChange={setSource} readOnly={frozen}
+              errorLines={(result?.errors || []).map((e) => e.line)} />
           </Section>
           {result && (result.errors.length > 0 || result.warnings.length > 0) && (
             <div className="mt-4 space-y-2">
@@ -117,7 +148,7 @@ export default function PolicyEditor() {
             </div>
             {tab === 'rules' && (result?.rules?.length ? (
               <ol className="space-y-2.5 text-sm">{result.rules.map((r, i) => (
-                <li key={i} className="flex gap-3"><span className="w-8 shrink-0 pt-0.5 font-mono text-xs text-ink-400">L{r.line}</span><span><Tag tone={r.type === 'denial' ? 'bark' : 'cream'}>{r.type}</Tag> {r.text}</span></li>
+                <li key={i} className="flex gap-3"><span className="w-8 shrink-0 pt-0.5 font-mono text-xs text-ink-400">L{r.line}</span><span><RuleTag type={r.type} /> {r.text}</span></li>
               ))}</ol>) : <p className="text-sm text-ink-400">No rules. Everything is private.</p>)}
             {tab === 'prolog' && <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink-800 p-4 text-xs text-cream-100">{(result?.prolog || []).join('\n') || '% no facts'}</pre>}
             {tab === 'help' && (
@@ -138,7 +169,7 @@ export default function PolicyEditor() {
             <Section title="Samples">
               <div className="grid gap-2">
                 {samples.data?.map((s) => (
-                  <button key={s.file} className="btn-secondary w-full justify-between text-left" onClick={() => setSource(s.source)}>{s.name}<span className="text-ink-400"><Icon name="arrow-right" size={14} /></span></button>
+                  <button key={s.file} className="btn-secondary w-full justify-between text-left" onClick={() => useSample(s)}>{s.name}<span className="text-ink-400"><Icon name="arrow-right" size={14} /></span></button>
                 ))}
               </div>
             </Section>
@@ -146,6 +177,14 @@ export default function PolicyEditor() {
         </div>
       </div>
       </>}
+      <ConfirmDialog open={!!pendingSample} title="Replace your rules?" confirmLabel="Replace" cancelLabel="Keep my rules"
+        onConfirm={() => { setSource(pendingSample.source); setPendingSample(null) }} onCancel={() => setPendingSample(null)}>
+        Your unsaved changes will be replaced by “{pendingSample?.name}”.
+      </ConfirmDialog>
+      <ConfirmDialog open={!!leaveTo} danger title="Discard changes?" confirmLabel="Discard" cancelLabel="Keep editing"
+        onConfirm={() => { const to = leaveTo; setLeaveTo(null); setSource(policy.data.source); setTimeout(() => navigate(to), 0) }} onCancel={() => setLeaveTo(null)}>
+        Your changes to the legacy policy haven’t been saved.
+      </ConfirmDialog>
     </>
   )
 }
