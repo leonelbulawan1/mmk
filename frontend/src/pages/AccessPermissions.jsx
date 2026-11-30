@@ -1,9 +1,10 @@
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, fmtDate, today } from '../api'
-import { Alert, Dialog, Empty, LetterBadge, LevelBadge, PageHeader, Spinner, useAsync } from '../components/ui'
+import { Alert, Dialog, Empty, LevelBadge, PageHeader, Spinner, useAsync } from '../components/ui'
 import { EntryModal, LetterModal } from '../components/EntryModal'
-import { Icon } from '../components/NavIcon'
+import SearchBox from '../components/SearchBox'
+import DateLead from '../components/DateLead'
 import { reasonText } from '../components/access'
 
 const SHOWN = ['verbatim', 'summary', 'existence']  // levels drawn as badges; "none" is a quiet dash
@@ -42,24 +43,28 @@ export default function AccessPermissions() {
   const diary = (data?.entries || []).filter((e) => e.kind !== 'letter' && match(e))
   const byYear = diary.reduce((acc, e) => { (acc[e.date.slice(0, 4)] ||= []).push(e); return acc }, {})
   const years = Object.keys(byYear).sort().reverse()
+  // Letters are grouped by recipient, like on the Entry page.
+  const byRecipient = letters.reduce((acc, e) => { (acc[e.recipient || ''] ||= []).push(e); return acc }, {})
+  const recipients = Object.keys(byRecipient).sort((a, b) => (nameOf[a] || a).localeCompare(nameOf[b] || b))
   const cols = bens.length + 1
 
-  const section = (title) => (
-    <tr>
-      <td colSpan={cols} className="border-b border-cream-300 bg-cream-100 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-bark-500">
-        {title}
-      </td>
-    </tr>
+  // "Letters" / "Diary entries" (All tab only), then dividers like the Entry page's.
+  const heading = (title) => (
+    <tr><td colSpan={cols} className="border-b border-cream-300 bg-cream-50 px-4 pb-2 pt-5 text-lg font-semibold text-ink-700">{title}</td></tr>
+  )
+  const divider = (title) => (
+    <tr><td colSpan={cols} className="border-b border-cream-300 bg-cream-100 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-500">{title}</td></tr>
   )
   const row = (e) => (
     <tr key={e.id} className="group">
       <td className="sticky left-0 z-[5] border-b border-cream-200 bg-cream-50 px-4 py-3 group-hover:bg-cream-100">
-        <button type="button" onClick={() => open(e)} className="text-left text-base font-semibold hover:text-bark-500">{e.title || 'Untitled'}</button>
-        {e.kind === 'letter' && <LetterBadge className="ml-2 align-middle" />}
-        <span className="block text-xs text-ink-400">
-          {fmtDate(e.date)}
-          {e.kind === 'letter' && e.recipient ? ` · To ${nameOf[e.recipient] || e.recipient}` : e.topics.length ? ` · ${e.topics.join(', ')}` : ''}
-        </span>
+        <button type="button" onClick={() => open(e)} className="flex items-center gap-4 text-left" aria-label={`${e.title || 'Untitled'}, ${fmtDate(e.date)}`}>
+          <DateLead iso={e.date} year={e.kind === 'letter'} />
+          <span className="min-w-0">
+            <span className="block text-base font-semibold hover:text-bark-500">{e.title || 'Untitled'}</span>
+            {e.topics.length > 0 && <span className="block truncate text-xs text-ink-400">{e.topics.join(', ')}</span>}
+          </span>
+        </button>
       </td>
       {bens.map((b) => {
         const d = data.decisions[b.handle]?.[String(e.id)]
@@ -83,10 +88,7 @@ export default function AccessPermissions() {
       <PageHeader title="Access permissions" actions={<Link to="/policy" className="btn-secondary">Edit policy</Link>} />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
-          <Icon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-          <input type="search" className="input pl-10" placeholder="Search entries and letters" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search entries and letters" />
-        </div>
+        <SearchBox className="min-w-[200px] flex-1" value={q} onChange={setQ} placeholder="Search entries and letters" />
         <div role="tablist" aria-label="Show" className="inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
           {TABS.map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
@@ -141,10 +143,14 @@ export default function AccessPermissions() {
                   </tr>
                 </thead>
                 <tbody>
-                  {tab !== 'text' && letters.length > 0 && <>{section('Letters')}{letters.map(row)}</>}
-                  {tab !== 'letter' && years.map((y) => (
-                    <Fragment key={y}>{section(tab === 'all' ? `Diary · ${y}` : y)}{byYear[y].map(row)}</Fragment>
-                  ))}
+                  {tab !== 'text' && letters.length > 0 && <>
+                    {tab === 'all' && heading('Letters')}
+                    {recipients.map((h) => <Fragment key={h || 'none'}>{divider(`To ${nameOf[h] || h}`)}{byRecipient[h].map(row)}</Fragment>)}
+                  </>}
+                  {tab !== 'letter' && diary.length > 0 && <>
+                    {tab === 'all' && heading('Diary entries')}
+                    {years.map((y) => <Fragment key={y}>{divider(y)}{byYear[y].map(row)}</Fragment>)}
+                  </>}
                   {nothing && (
                     <tr><td colSpan={cols} className="px-4 py-10 text-center text-ink-400">{ql ? 'No matches' : tab === 'letter' ? 'No letters' : 'No diary entries'}</td></tr>
                   )}

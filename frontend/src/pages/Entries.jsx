@@ -4,8 +4,10 @@ import { api, drafts, fmtDate } from '../api'
 import { useAuth } from '../auth'
 import { Alert, ConfirmDialog, Empty, Spinner, Tag, useToast } from '../components/ui'
 import { DraftModal, EntryModal, LetterModal } from '../components/EntryModal'
-import NavIcon, { Icon } from '../components/NavIcon'
+import NavIcon from '../components/NavIcon'
 import NewMenu from '../components/NewMenu'
+import SearchBox from '../components/SearchBox'
+import DateLead from '../components/DateLead'
 
 function GroupHeader({ id, title, count, note, sub }) {
   const H = sub ? 'h3' : 'h2'
@@ -90,18 +92,6 @@ function letterStatus(e) {
   return { label: 'After passing' }
 }
 
-// Day number over month (and year, where the group doesn't already say it), at the start of a row.
-function DateLead({ iso, year }) {
-  const d = new Date(iso + 'T00:00')
-  return (
-    <div className="w-10 text-center" aria-hidden>
-      <p className="text-2xl font-semibold leading-none text-ink-700">{d.getDate()}</p>
-      <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-bark-500">{d.toLocaleString('en', { month: 'short' })}</p>
-      {year && <p className="text-[11px] leading-tight text-ink-400">{d.getFullYear()}</p>}
-    </div>
-  )
-}
-
 // An entry without a title is shown by its first words.
 const titleOf = (e) => e.title?.trim() || (e.snippet || '').split(/\s+/).slice(0, 7).join(' ') + ((e.snippet || '').split(/\s+/).length > 7 ? '…' : '') || 'Untitled'
 
@@ -140,20 +130,7 @@ export default function Entries() {
   const [q, setQ] = useState(params.get('q') || '')
   // Height of the sticky toolbar, so the month dividers stick just below it.
   const barRef = useRef(null)
-  const searchRef = useRef(null)
-  const clearSearch = () => { setQ(''); update('q', ''); searchRef.current?.focus() }
   const [barH, setBarH] = useState(0)
-  // "/" anywhere on the page puts the cursor in the search box.
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
-      const t = e.target
-      if (t.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return
-      e.preventDefault(); searchRef.current?.focus()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [])
   useEffect(() => {
     const el = barRef.current
     if (!el || !('ResizeObserver' in window)) return undefined
@@ -352,18 +329,8 @@ export default function Entries() {
       <div ref={barRef} className={`sticky top-0 z-30 -mx-3 -mt-3 mb-3 bg-cream-100/95 px-3 pt-3 backdrop-blur transition-shadow sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5 ${stuck ? 'border-b border-cream-300 shadow-[0_6px_16px_-12px_rgba(31,42,68,0.35)]' : ''}`}>
       <div className="flex flex-col gap-2 border-b border-cream-300 pb-3 sm:flex-row sm:gap-3">
         <div className="flex flex-1 gap-2">
-          <form role="search" className="relative flex-1" onSubmit={(e) => { e.preventDefault(); update('q', q.trim()) }}>
-            <Icon name="search" size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
-            <input ref={searchRef} aria-keyshortcuts="/" className="input pl-10 pr-10" type="search" placeholder="Search entries and letters" value={q} onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Escape' && q) { e.preventDefault(); clearSearch() } }} aria-label="Search entries and letters" />
-            {!q && <kbd aria-hidden className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-cream-300 bg-cream-100 px-1.5 font-sans text-xs text-ink-400 sm:block">/</kbd>}
-            {q && (
-              <button type="button" onClick={clearSearch} aria-label="Clear search" title="Clear search"
-                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-400 hover:bg-cream-200 hover:text-ink-600">
-                <Icon name="close" size={14} />
-              </button>
-            )}
-          </form>
+          <SearchBox className="flex-1" value={q} onChange={setQ} onClear={() => { setQ(''); update('q', '') }}
+            onSubmit={(v) => update('q', v)} placeholder="Search entries and letters" />
         </div>
         <div className="flex gap-2 sm:gap-3">
           <KindTabs value={reviewOnly ? '' : kind}
