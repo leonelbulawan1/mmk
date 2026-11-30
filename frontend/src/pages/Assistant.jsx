@@ -7,15 +7,38 @@ import { Alert, Card, LevelBadge, PageHeader, useAsync } from '../components/ui'
 const suggestionsFor = (first, isOwner) => [`What did ${first} love?`, 'Tell me about family trips.',
   isOwner ? 'What did I write about this person?' : 'What did the letters to me say?', `What was ${first} proud of?`]
 
-function Answer({ text }) {
-  // Turn [YYYY-MM-DD] citations into small date chips.
-  const parts = text.split(/(\[\d{4}-\d{2}-\d{2}\])/g)
+// One line of an answer: [YYYY-MM-DD] citations become date chips, bare dates are written out, **bold** is kept.
+function Inline({ text }) {
+  const parts = text.split(/(\[\d{4}-\d{2}-\d{2}\]|\*\*[^*]+\*\*|\b\d{4}-\d{2}-\d{2}\b)/g)
+  return parts.map((p, i) => {
+    if (/^\[\d{4}-\d{2}-\d{2}\]$/.test(p)) {
+      return <span key={i} className="mx-0.5 rounded-md bg-gold-400/20 px-1.5 py-0.5 font-sans text-xs text-bark-600">{fmtDate(p.slice(1, -1))}</span>
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(p)) return <span key={i}>{fmtDate(p)}</span>
+    if (/^\*\*[^*]+\*\*$/.test(p)) return <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+    return <span key={i}>{p}</span>
+  })
+}
+
+// An answer: paragraphs, and lines starting with "-", "*" or "1." shown as a list.
+export function Answer({ text }) {
+  const blocks = []
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    const item = line.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/)
+    if (item) {
+      const last = blocks[blocks.length - 1]
+      if (last?.list) last.items.push(item[1]); else blocks.push({ list: true, items: [item[1]] })
+    } else if (line) blocks.push({ list: false, text: line.replace(/^#+\s*/, '') })
+  }
   return (
-    <p className="whitespace-pre-wrap text-lg leading-relaxed">
-      {parts.map((p, i) => /^\[\d{4}-\d{2}-\d{2}\]$/.test(p)
-        ? <span key={i} className="mx-0.5 rounded-md bg-gold-400/20 px-1.5 py-0.5 font-sans text-xs text-bark-600">{fmtDate(p.slice(1, -1))}</span>
-        : <span key={i}>{p}</span>)}
-    </p>
+    <div className="space-y-2 text-lg leading-relaxed">
+      {blocks.map((b, i) => b.list ? (
+        <ul key={i} className="list-disc space-y-1 pl-6 marker:text-bark-400">
+          {b.items.map((it, j) => <li key={j}><Inline text={it} /></li>)}
+        </ul>
+      ) : <p key={i}><Inline text={b.text} /></p>)}
+    </div>
   )
 }
 

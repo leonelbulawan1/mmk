@@ -13,7 +13,7 @@ from ..ai.providers import LLMError, LLMProvider, OfflineProvider, make_provider
 from ..ai.tools import AuthorizedContext
 from ..config import settings
 from ..domain.entries import level_rank
-from ..models import QAMessage, User
+from ..models import QAMessage, User, first_name_of
 from . import audit
 from ..domain.protocol import AfterDate, AfterDeath
 from ..errors import AmbiguousName
@@ -87,6 +87,7 @@ def build_context(db: Session, owner: User, handle: str, today: date,
     letters = letters_for(vault, protocol, decisions, handle, today, assume_death or bool(owner.death_triggered_at))
     # 2. Build authorised views; 3. fingerprint everything that is NOT authorised for the leak guard.
     ctx = AuthorizedContext.build(handle, vault.entries, decisions, names, letters)
+    ctx.owner_name = first_name_of(owner)
     released = {lt["entry_id"] for lt in letters if lt["status"] == "released"}
     allowed_text, forbidden_text = [lt["title"] for lt in letters], []
     for e in vault.entries:

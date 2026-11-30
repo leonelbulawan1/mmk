@@ -104,6 +104,7 @@ class AuthorizedContext:
     # Letters addressed to the asker: released ones carry their text; sealed ones only title + opening date.
     letters: list[dict[str, Any]] = field(default_factory=list)
     retrieved: dict[int, dict[str, Any]] = field(default_factory=dict)  # what get_entry actually returned
+    owner_name: str = ""  # the owner's first name, so answers can say "Elena wrote..." instead of "the owner"
     trace: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
@@ -197,7 +198,7 @@ class AuthorizedContext:
         nothing beyond the tools' own results is ever included. Entries whose content is included count
         as retrieved, so they can be cited."""
         entries = sorted(self.views.values(), key=lambda v: v["date"])
-        data = {"entries": entries, "letters": self.letters,
+        data = {"owner_name": self.owner_name or None, "entries": entries, "letters": self.letters,
                 "entries_mentioning_me": None if self.about_me is None else
                 {"count": len(self.about_me), "dates": [m["date"] for m in self.about_me]}}
         if len(json.dumps(data, ensure_ascii=False)) > max_chars:
