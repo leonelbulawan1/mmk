@@ -38,6 +38,8 @@ import i33 from 'bootstrap-icons/icons/exclamation-triangle.svg?raw'
 import i90 from 'bootstrap-icons/icons/arrow-right.svg?raw'
 import i91 from 'bootstrap-icons/icons/arrow-left.svg?raw'
 import i92 from 'bootstrap-icons/icons/check-lg.svg?raw'
+import i93 from 'bootstrap-icons/icons/download.svg?raw'
+import i94 from 'bootstrap-icons/icons/shield-lock.svg?raw'
 const SVG = {
   'dashboard': i0,
   'entries': i1,
@@ -76,6 +78,8 @@ const SVG = {
   'arrow-right': i90,
   'arrow-left': i91,
   'check': i92,
+  'download': i93,
+  'shield-lock': i94,
 }
 // The paths inside each file (the outer <svg> is drawn below, so size and class stay in one place).
 const inner = (raw) => raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')

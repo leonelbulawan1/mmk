@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, download, fmtDate, tokenStore } from '../api'
 import { useAuth } from '../auth'
 import PasswordInput from '../components/PasswordInput'
 import EmailNotices from '../components/EmailNotices'
 import { ExecutorSettings } from '../components/Executor'
 import { Alert, Field, PageHeader, Section, Spinner, useAsync, useToast } from '../components/ui'
+import { Icon } from '../components/NavIcon'
 import { check, rules } from '../validation'
+
+// Every section ends the same way: a line, then its action on the right (and a note on the left, if any).
+export const FOOT = 'mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 pt-4'
 
 export default function Settings() {
   const { user, setUser } = useAuth()
@@ -20,6 +24,8 @@ export default function Settings() {
   const [busy, setBusy] = useState('')
   const [fields, setFields] = useState({})
   const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
 
   const run = async (key, fn, ok) => {
     setBusy(key); setMsg({})
@@ -65,20 +71,37 @@ export default function Settings() {
 
   if (s.loading) return <Spinner label="Loading settings" />
   const phrase = s.data?.confirm_phrase || 'SEAL MY VAULT'
+  // One section at a time; the address keeps it (#password), so links and Back work.
+  const sections = [['profile', 'Profile', 'person'], ['password', 'Password', 'lock'],
+    ...(isOwner ? [['executor', 'Executor', 'people']] : []), ['data', 'Your data', 'download'],
+    ...(isOwner ? [['seal', 'Seal vault', 'shield-lock'], ...(user.death_triggered_at ? [] : [['delete', 'Delete account', 'trash']])] : [])]
+  const current = sections.find(([id]) => `#${id}` === location.hash)?.[0] || 'profile'
+  const show = (id) => { setMsg({}); setFields({}); navigate({ hash: id }, { replace: true }) }
 
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="grid items-start gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="hidden lg:sticky lg:top-8 lg:block">
-          <ul className="space-y-1 text-sm">
-            {[['profile', 'Profile'], ['password', 'Password'], ...(isOwner ? [['executor', 'Executor']] : []), ['data', 'Your data'], ...(isOwner ? [['seal', 'Seal vault'], ['delete', 'Delete account']] : [])].map(([id, l]) => (
-              <li key={id}><a href={`#${id}`} className="block rounded-lg px-3 py-2 font-medium text-ink-600 hover:bg-cream-200 hover:text-ink-700">{l}</a></li>
-            ))}
+      <div className="grid items-start gap-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-6 lg:mx-0 lg:overflow-visible lg:px-0">
+          <ul className="flex gap-1 lg:flex-col">
+            {sections.map(([id, label, icon]) => {
+              const on = current === id
+              const danger = id === 'seal' || id === 'delete'
+              return (
+                <li key={id} className={danger && (id === 'seal') ? 'lg:mt-4 lg:border-t lg:border-cream-300 lg:pt-4' : ''}>
+                  <button type="button" onClick={() => show(id)} aria-current={on ? 'page' : undefined}
+                    className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${on
+                      ? (danger ? 'bg-rose-600 text-white' : 'bg-ink-700 text-cream-50')
+                      : (danger ? 'text-rose-600 hover:bg-rose-100' : 'text-ink-600 hover:bg-cream-200 hover:text-ink-700')}`}>
+                    <Icon name={icon} size={16} />{label}
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </nav>
-        <div className="min-w-0 space-y-6">
-        <Section id="profile" title="Profile">
+        <div className="min-w-0">
+        {current === 'profile' && <Section id="profile" title="Profile">
           {note('profile')}
           <form onSubmit={saveProfile} noValidate className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -106,27 +129,26 @@ export default function Settings() {
                 <span>Email me when a letter opens for me</span>
               </label>
             )}
-            <div className="flex justify-end border-t border-cream-300/80 pt-4"><button className="btn-primary" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button></div>
+            <div className={FOOT}><button className="btn-primary" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save profile'}</button></div>
           </form>
-        </Section>
+        </Section>}
 
-        <Section id="password" title="Password">
+        {current === 'password' && <Section id="password" title="Password">
           {note('pw')}
           <form onSubmit={changePw} noValidate className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Current password"><PasswordInput required autoComplete="current-password" value={pw.current_password} error={fields.current_password} onChange={(e) => { setFields({}); setPw({ ...pw, current_password: e.target.value }) }} /></Field>
             <Field label="New password"><PasswordInput required minLength={8} autoComplete="new-password" value={pw.new_password} error={fields.new_password} hint="8+ characters, letters and numbers" onChange={(e) => { setFields({}); setPw({ ...pw, new_password: e.target.value }) }} /></Field>
             </div>
-            <div className="flex justify-end border-t border-cream-300/80 pt-4"><button className="btn-primary" disabled={busy === 'pw'}>{busy === 'pw' ? 'Changing password…' : 'Change password'}</button></div>
+            <div className={FOOT}><button className="btn-primary" disabled={busy === 'pw'}>{busy === 'pw' ? 'Changing password…' : 'Change password'}</button></div>
           </form>
-          {!s.data?.prolog_available && <div className="mt-4"><Alert kind="warn">Access engine unavailable. Nothing is shared.</Alert></div>}
-        </Section>
+        </Section>}
 
-        {isOwner && <ExecutorSettings />}
+        {isOwner && current === 'executor' && <ExecutorSettings />}
 
-        <YourData isOwner={isOwner} />
+        {current === 'data' && <YourData />}
 
-        {isOwner && (
+        {isOwner && current === 'seal' && (
           <Section id="seal" className="border-rose-600/30" title={<h2 id="seal-h" className="text-lg font-semibold text-rose-600">Seal vault</h2>}
             description="Permanent.">
             {note('death')}
@@ -137,17 +159,20 @@ export default function Settings() {
               </>
             ) : (
               <>
-                <form onSubmit={trigger} noValidate className="grid gap-4 sm:grid-cols-3 sm:items-end">
-                  <Field label="Your password"><PasswordInput required value={death.password} error={fields.password} onChange={(e) => { setFields({}); setDeath({ ...death, password: e.target.value }) }} /></Field>
-                  <Field label={<>Type <b>{phrase}</b></>} error={fields.confirmation}><input className={`input font-mono ${fields.confirmation ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-600/20' : ''}`} required aria-invalid={!!fields.confirmation} value={death.confirmation} onChange={(e) => { setFields({}); setDeath({ ...death, confirmation: e.target.value }) }} /></Field>
-                  <button className="btn-danger" disabled={busy === 'death'}>{busy === 'death' ? 'Sealing vault…' : 'Seal vault permanently'}</button>
+                <form onSubmit={trigger} noValidate>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Your password"><PasswordInput required value={death.password} error={fields.password} onChange={(e) => { setFields({}); setDeath({ ...death, password: e.target.value }) }} /></Field>
+                    <Field label={<>Type <b>{phrase}</b></>} error={fields.confirmation}><input className={`input font-mono ${fields.confirmation ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-600/20' : ''}`} required aria-invalid={!!fields.confirmation} value={death.confirmation} onChange={(e) => { setFields({}); setDeath({ ...death, confirmation: e.target.value }) }} /></Field>
+                  </div>
+                  <div className={FOOT}><button className="btn-danger" disabled={busy === 'death'}>{busy === 'death' ? 'Sealing vault…' : 'Seal vault permanently'}</button></div>
                 </form>
               </>
             )}
           </Section>
         )}
 
-        {isOwner && !user.death_triggered_at && <DeleteAccount />}
+        {isOwner && current === 'delete' && !user.death_triggered_at && <DeleteAccount />}
+        {!s.data?.prolog_available && <div className="mt-4"><Alert kind="warn">Access engine unavailable. Nothing is shared.</Alert></div>}
         </div>
       </div>
     </>
@@ -155,7 +180,7 @@ export default function Settings() {
 }
 
 // Download everything MMK keeps about you.
-function YourData({ isOwner }) {
+function YourData() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const get = async () => {
@@ -165,9 +190,12 @@ function YourData({ isOwner }) {
   }
   return (
     <Section id="data" title="Your data">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm text-ink-500">All data · JSON</span>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={get}>{busy ? 'Preparing your file…' : 'Download my data'}</button>
+      <dl className="grid gap-4 text-sm sm:grid-cols-2">
+        <div><dt className="text-ink-400">Format</dt><dd className="mt-1 font-medium text-ink-700">JSON</dd></div>
+        <div><dt className="text-ink-400">Includes</dt><dd className="mt-1 font-medium text-ink-700">Profile, entries, letters, beneficiaries, policy, drafts, activity</dd></div>
+      </dl>
+      <div className={FOOT}>
+        <button type="button" className="btn-primary" disabled={busy} onClick={get}><Icon name="download" size={16} />{busy ? 'Preparing your file…' : 'Download my data'}</button>
       </div>
     </Section>
   )
@@ -199,13 +227,15 @@ function DeleteAccount() {
     <Section id="delete" className="border-rose-600/30" title={<h2 id="delete-h" className="text-lg font-semibold text-rose-600">Delete account</h2>}
       description="Permanent.">
       {error && <div className="mb-4"><Alert onClose={() => setError('')}>{error}</Alert></div>}
-      <form onSubmit={submit} noValidate className="grid gap-4 sm:grid-cols-3 sm:items-end">
+      <form onSubmit={submit} noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Your password"><PasswordInput autoComplete="current-password" value={form.password} error={fields.password} onChange={(e) => { setFields({}); setForm({ ...form, password: e.target.value }) }} /></Field>
         <Field label={<>Type <b>{DELETE_PHRASE}</b></>} error={fields.confirmation}>
           <input className={`input font-mono ${fields.confirmation ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-600/20' : ''}`} aria-invalid={!!fields.confirmation}
             value={form.confirmation} onChange={(e) => { setFields({}); setForm({ ...form, confirmation: e.target.value }) }} />
         </Field>
-        <button className="btn-danger" disabled={busy}>{busy ? 'Deleting account…' : 'Delete my account'}</button>
+        </div>
+        <div className={FOOT}><button className="btn-danger" disabled={busy}>{busy ? 'Deleting account…' : 'Delete my account'}</button></div>
       </form>
     </Section>
   )

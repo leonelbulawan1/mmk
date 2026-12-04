@@ -15,10 +15,21 @@ test('add beneficiary checks every field', async ({ page }) => {
 
 test('download my data gives one JSON file with the diary', async ({ page }) => {
   await signIn(page)
-  await page.goto('/settings')
+  await page.goto('/settings#data')
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download my data' }).click()])
   expect(file.suggestedFilename()).toMatch(/^mmk-my-data-.*\.json$/)
   const data = JSON.parse(readFileSync(await file.path(), 'utf8'))
   expect(data.profile.email).toBe('elena@example.com')
   expect(data.entries.length).toBeGreaterThan(0)
+})
+
+test('settings show one section at a time, with the same footer', async ({ page }) => {
+  await signIn(page)
+  await page.goto('/settings')
+  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Password' })).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Password' }).click()
+  await expect(page).toHaveURL(/#password$/)
+  await expect(page.getByRole('heading', { name: 'Password' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'Password' })).toHaveAttribute('aria-current', 'page')
 })

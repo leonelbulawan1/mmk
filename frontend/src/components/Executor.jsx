@@ -86,19 +86,23 @@ export function ExecutorSettings() {
 
   return (
     <Section id="executor" title="Executor">
-      <p className="text-sm text-ink-500">Waiting period: {waitText(user.death_report_wait_minutes || 20160)}</p>
-      {msg.text && <div className="mt-3"><Alert kind={msg.kind} onClose={() => setMsg({})}>{msg.text}</Alert></div>}
+      {msg.text && <div className="mb-4"><Alert kind={msg.kind} onClose={() => setMsg({})}>{msg.text}</Alert></div>}
       {sealed ? (
-        <p className="mt-3 text-sm">Executor: <b>{user.executor?.display_name || 'none'}</b> .</p>
+        <p className="text-sm">Executor: <b>{user.executor?.display_name || 'none'}</b></p>
       ) : (
-        <form onSubmit={save} className="mt-4 grid gap-4 sm:max-w-xl sm:grid-cols-[1fr_auto] sm:items-end">
-          <Field label="Your executor" hint={eligible.length ? '' : 'No activated beneficiaries yet.'}>
-            <select className="input" value={choice} onChange={(e) => setChoice(e.target.value)} disabled={!!user.pending_report}>
-              <option value="">No executor</option>
-              {eligible.map((b) => <option key={b.id} value={b.id}>{b.display_name}{b.relationship ? ` (${b.relationship})` : ''}</option>)}
-            </select>
-          </Field>
-          <button className="btn-secondary" disabled={busy || !!user.pending_report || choice === (user.executor?.id ? String(user.executor.id) : '')}>{busy ? 'Saving…' : 'Save executor'}</button>
+        <form onSubmit={save}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Your executor" hint={eligible.length ? '' : 'No activated beneficiaries yet.'}>
+              <select className="input" value={choice} onChange={(e) => setChoice(e.target.value)} disabled={!!user.pending_report}>
+                <option value="">No executor</option>
+                {eligible.map((b) => <option key={b.id} value={b.id}>{b.display_name}{b.relationship ? ` (${b.relationship})` : ''}</option>)}
+              </select>
+            </Field>
+            <Field label="Waiting period"><input className="input" value={waitText(user.death_report_wait_minutes || 20160)} disabled /></Field>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 pt-4">
+            <button className="btn-primary" disabled={busy || !!user.pending_report || choice === (user.executor?.id ? String(user.executor.id) : '')}>{busy ? 'Saving…' : 'Save executor'}</button>
+          </div>
         </form>
       )}
     </Section>
