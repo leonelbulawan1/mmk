@@ -244,24 +244,26 @@ export default function CreateEntry({ modal = false }) {
               </div>
               <div className="border-t border-cream-300 px-5 py-2.5 sm:px-6 lg:border-l lg:border-t-0">
                 <div className="flex min-h-[2.25rem] flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="w-16 shrink-0 text-sm text-ink-400">Deliver</span>
+                  <label htmlFor="deliver" className="w-16 shrink-0 text-sm text-ink-400">Deliver</label>
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <label className="flex items-center gap-2 text-sm text-ink-600">
-                  <input type="radio" name="opens" checked={opensOnDate} onChange={() => setForm({ ...form, opens: 'date' })} /> On a date
-                  <input type="date" min={today()} value={form.release_on} aria-label="Delivery date"
-                    onChange={(e) => setForm({ ...form, opens: 'date', release_on: e.target.value })}
-                    className="rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
-                </label>
-                {opensOnDate && <button type="button" className="text-xs font-medium text-bark-500 hover:underline" onClick={() => setForm({ ...form, opens: 'date', release_on: today() })}>Today</button>}
-                <label className="flex items-center gap-2 text-sm text-ink-600">
-                  <input type="radio" name="opens" checked={!opensOnDate} onChange={() => setForm({ ...form, opens: 'death' })} /> After my passing
-                </label>
-                {!opensOnDate && (
+              <div className="flex flex-wrap items-center gap-2 whitespace-nowrap sm:flex-nowrap">
+                <select id="deliver" value={opensOnDate ? 'date' : 'death'} onChange={(e) => setForm({ ...form, opens: e.target.value })}
+                  className="select-arrow h-9 rounded-lg border border-cream-300 bg-white/80 py-1 pl-2.5 pr-8 text-sm text-ink-700 focus:border-gold-500 focus:outline-none">
+                  <option value="date">On a date</option>
+                  <option value="death">After my passing</option>
+                </select>
+                {opensOnDate ? (
+                  <>
+                    <input type="date" min={today()} value={form.release_on} aria-label="Delivery date"
+                      onChange={(e) => setForm({ ...form, opens: 'date', release_on: e.target.value })}
+                      className="h-9 rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                    <button type="button" className="px-1 text-xs font-medium text-bark-500 hover:underline" onClick={() => setForm({ ...form, opens: 'date', release_on: today() })}>Today</button>
+                  </>
+                ) : (
                   <label className="flex items-center gap-2 text-sm text-ink-600">
                     <input type="number" min="0" max="36500" inputMode="numeric" value={form.days_after} placeholder="0" aria-label="Days after my passing"
                       onChange={(e) => setForm({ ...form, days_after: e.target.value.replace(/\D/g, '').slice(0, 5) })}
-                      className="w-20 rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                      className="h-9 w-20 rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
                     days after
                   </label>
                 )}
