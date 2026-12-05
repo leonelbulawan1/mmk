@@ -12,13 +12,13 @@ function Row({ onOpen, className, children }) {
   return <button type="button" onClick={onOpen} className={className}>{children}</button>
 }
 
-// One column of the summary strip: label over a number; opens that list.
-function Stat({ label, value, to, highlight, className = '' }) {
+// One column of the summary strip: label over a number (not a link).
+function Stat({ label, value, highlight, className = '' }) {
   return (
-    <Link to={to} className={`group border-cream-300 px-5 py-4 text-center transition-colors hover:bg-cream-100/60 sm:px-6 ${className}`}>
-      <p className="text-sm font-medium text-ink-500 group-hover:text-bark-500">{label}</p>
+    <div className={`border-cream-300 px-5 py-4 text-center sm:px-6 ${className}`}>
+      <p className="text-sm font-medium text-ink-500">{label}</p>
       <p className={`mt-1 text-3xl font-semibold leading-none ${highlight ? 'text-bark-500' : 'text-ink-700'}`}>{value}</p>
-    </Link>
+    </div>
   )
 }
 
@@ -64,19 +64,19 @@ export default function Dashboard() {
       )}
 
       <div className="card grid grid-cols-2 overflow-hidden p-0 lg:grid-cols-4">
-        <Stat label="Diary entries" value={data.entry_count} to="/entries?kind=text" className="border-b border-r lg:border-b-0" />
-        <Stat label="Letters" value={data.letter_count} to="/entries?kind=letter" className="border-b lg:border-b-0 lg:border-r" />
-        <Stat label="Beneficiaries" value={data.beneficiary_count} to="/beneficiaries" className="border-r" />
-        <Stat label="Needs review" value={data.pending_reviews} to="/entries?review=1" highlight={data.pending_reviews > 0} />
+        <Stat label="Diary entries" value={data.entry_count} className="border-b border-r lg:border-b-0" />
+        <Stat label="Letters" value={data.letter_count} className="border-b lg:border-b-0 lg:border-r" />
+        <Stat label="Beneficiaries" value={data.beneficiary_count} className="border-r" />
+        <Stat label="Needs review" value={data.pending_reviews} highlight={data.pending_reviews > 0} />
       </div>
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">
         <Section className="flex min-h-0 min-w-0 flex-1 flex-col" title="Recent" bodyClassName="relative min-h-0 flex-1 p-0 lg:overflow-y-auto"
-          actions={<Link to="/entries" className="link inline-flex items-center gap-1.5">View all<NavIcon name="arrow-right" size={14} /></Link>}>
+          actions={<Link className="link inline-flex items-center gap-1.5">View all<NavIcon name="arrow-right" size={14} /></Link>}>
           {data.recent.length === 0 ? (
             <div className="p-6">
-              <Empty title="Your diary is empty" action={!sealed && <Link to="/entries/new" className="btn-primary">Write your first entry</Link>} />
+              <Empty title="Your diary is empty" action={!sealed && <Link className="btn-primary">Write your first entry</Link>} />
             </div>
           ) : (
             <ul className="divide-y divide-cream-200">
