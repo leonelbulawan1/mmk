@@ -30,6 +30,8 @@ PASSWORD = "testpass123"
 @pytest.fixture()
 def db():
     Base.metadata.drop_all(engine)  # on PostgreSQL this also drops the tables' triggers
+    with engine.begin() as conn:  # and forget the migration state, so init_db() builds from scratch
+        conn.exec_driver_sql("DROP TABLE IF EXISTS alembic_version")
     if engine.dialect.name == "sqlite":
         with engine.begin() as conn:  # drop leftover triggers from a previous test
             for (name,) in conn.exec_driver_sql("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall():

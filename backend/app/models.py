@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, event
+from sqlalchemy import Float, Boolean, ForeignKey, Integer, LargeBinary, String, Text, UniqueConstraint, event
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
@@ -266,3 +266,14 @@ def _forbid(kind: str):
 for _model in (EntryRow, RevisionRow, PolicyVersion, AuditRow):
     event.listen(_model, "before_update", _forbid("update"))
     event.listen(_model, "before_delete", _forbid("delete"))
+
+
+class LoginAttempt(Base):
+    """A wrong sign-in or invite-code attempt, kept for a short window (see services/attempts.py).
+    Stored in the database so the limit survives restarts and the server falling asleep."""
+
+    __tablename__ = "login_attempts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(320), index=True)  # "login:e:<email>" or "login:ip:<address>"
+    at: Mapped[float] = mapped_column(Float, index=True)       # Unix time

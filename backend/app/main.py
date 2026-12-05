@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from . import monitoring
 from .config import settings
 from .db import init_db
 from .errors import AccessDenied, PolicySyntaxError, TamperDetected
@@ -21,10 +22,12 @@ async def _due_reports_loop() -> None:
     from .services import death, notify
 
     while True:
-        with suppress(Exception), SessionLocal() as db:
-            death.process_due(db)
-        with suppress(Exception), SessionLocal() as db:
-            notify.process_outbox(db)  # retry emails whose next attempt is due
+        for job, fn in (("due reports", death.process_due), ("email outbox", notify.process_outbox)):
+            try:
+                with SessionLocal() as db:
+                    fn(db)  # activate due reports; retry emails whose next attempt is due
+            except Exception as exc:  # keep the loop alive, but never silently
+                monitoring.report(exc, f"scheduled {job}")
         await asyncio.sleep(60)
 
 
@@ -36,6 +39,7 @@ async def lifespan(_: FastAPI):
     task.cancel()
 
 
+monitoring.init()
 app = FastAPI(title="MMK API", version="1.0.0", lifespan=lifespan)
 
 
@@ -101,7 +105,7 @@ def health():
         with SessionLocal() as db:
             from .services import notify
             notify.process_outbox(db)
-    except Exception:  # never fail the health check because of this
-        pass
+    except Exception as exc:  # never fail the health check because of this, but say so
+        monitoring.report(exc, "health: scheduled work")
     return {"status": "ok", "prolog": swipl_available(), "llm_provider": settings.llm_provider,
             "reports_activated": activated}

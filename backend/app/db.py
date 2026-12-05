@@ -133,12 +133,53 @@ def _add_missing_columns(bind) -> None:
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_email_notices_next_attempt ON email_notices (next_attempt_at)"))
 
 
+BASELINE = "0001_baseline"  # the schema as it was when migrations were introduced (December 2026)
+
+
+def _alembic_config(conn):
+    from pathlib import Path
+
+    from alembic.config import Config
+
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(__file__).with_name("migrations")))
+    cfg.attributes["connection"] = conn
+    return cfg
+
+
+def run_migrations(bind) -> None:
+    """Bring the database to the newest schema with Alembic (app/migrations/versions).
+
+    * A new, empty database is built by the migrations from the baseline up.
+    * A database made before migrations existed (it has tables but no ``alembic_version``) is first
+      brought up to the baseline the old way (missing tables and LATER_COLUMNS), marked as being at
+      the baseline, and then migrated like any other.
+    """
+    from alembic import command
+    from sqlalchemy import inspect
+
+    tables = set(inspect(bind).get_table_names())
+    if "alembic_version" not in tables and "users" in tables:
+        Base.metadata.create_all(bind, tables=[t for name, t in Base.metadata.tables.items()
+                                               if name not in tables and name != "login_attempts"])
+        _add_missing_columns(bind)
+        with bind.begin() as conn:
+            command.stamp(_alembic_config(conn), BASELINE)
+    with bind.begin() as conn:
+        command.upgrade(_alembic_config(conn), "head")
+
+
 def init_db(bind=None) -> None:
     from . import models  # noqa: F401  (register tables)
 
     bind = bind or engine
-    Base.metadata.create_all(bind)
-    _add_missing_columns(bind)
+    try:
+        import alembic  # noqa: F401
+    except ImportError:  # the in-browser build (Pyodide) has no Alembic: build the tables directly
+        Base.metadata.create_all(bind)
+        _add_missing_columns(bind)
+    else:
+        run_migrations(bind)
     install_append_only_triggers(bind)
 
 

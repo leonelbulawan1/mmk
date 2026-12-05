@@ -10,12 +10,15 @@ The bridge fails closed: if Prolog is missing, times out or errors, a
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
@@ -26,6 +29,7 @@ from ..domain.entries import Entry, LetterEntry
 from ..domain.protocol import Protocol, pl_atom, pl_date
 
 RULES_FILE = Path(__file__).with_name("access_rules.pl")
+_RULES_DIGEST = hashlib.sha256(RULES_FILE.read_bytes()).hexdigest()
 
 
 class PrologError(RuntimeError):
@@ -95,7 +99,47 @@ def build_facts(entries: Iterable[Entry], protocol: Protocol, beneficiaries: Ite
     return facts
 
 
+# Answers already computed, keyed by a hash of everything Prolog is given (rules file, facts, goal).
+# The facts hold the entries' metadata, the compiled policy, the beneficiaries, the death flags and
+# dates, and the goal holds "today", so a cached answer is only reused for exactly the same question;
+# any new entry, policy version or day is a different key. Only successful answers are kept.
+_CACHE: "OrderedDict[str, str]" = OrderedDict()
+_CACHE_MAX = 256
+_cache_lock = threading.Lock()
+cache_stats = {"hits": 0, "misses": 0}
+
+
+def _cache_key(facts: list[str], goal: str) -> str:
+    h = hashlib.sha256()
+    h.update(_RULES_DIGEST.encode())
+    for f in facts:
+        h.update(f.encode("utf-8")); h.update(b"\n")
+    h.update(b"\x00" + goal.encode("utf-8"))
+    return h.hexdigest()
+
+
 def _run(facts: list[str], goal: str) -> str:
+    key = _cache_key(facts, goal)
+    with _cache_lock:
+        if key in _CACHE:
+            _CACHE.move_to_end(key)
+            cache_stats["hits"] += 1
+            return _CACHE[key]
+    out = _run_uncached(facts, goal)
+    with _cache_lock:
+        cache_stats["misses"] += 1
+        _CACHE[key] = out
+        while len(_CACHE) > _CACHE_MAX:
+            _CACHE.popitem(last=False)
+    return out
+
+
+def clear_cache() -> None:
+    with _cache_lock:
+        _CACHE.clear()
+
+
+def _run_uncached(facts: list[str], goal: str) -> str:
     if IN_BROWSER:
         if not swipl_available():
             raise PrologError("SWI-Prolog (WebAssembly) is not loaded")

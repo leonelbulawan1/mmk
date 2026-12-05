@@ -1,0 +1,35 @@
+# Runs MMK's scheduled work on time.
+# Render's free server sleeps when nobody uses it, and the work that is due at a time (activating an
+# executor report after its waiting period, emailing a letter on its opening date) only runs while
+# it is awake. Calling /api/health every 10 minutes wakes it and runs that work. The URL is public;
+# no secret is needed.
+name: scheduled-work
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # GitHub may start it a few minutes late
+  workflow_dispatch: {}
+
+concurrency:
+  group: scheduled-work
+  cancel-in-progress: true
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the API and run due work
+        env:
+          API: ${{ vars.MMK_API_URL || 'https://mmk-api-cv2s.onrender.com' }}
+        run: |
+          # The first try may hit a sleeping server: give it up to ~2 minutes to wake.
+          for i in 1 2 3 4 5 6; do
+            if out=$(curl -fsS --max-time 60 "$API/api/health"); then
+              echo "$out"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::MMK API did not answer /api/health"
+          exit 1

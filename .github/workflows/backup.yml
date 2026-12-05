@@ -1,0 +1,105 @@
+# Nightly encrypted backup of the live database, with a restore test.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   BACKUP_DATABASE_URL  the Neon connection string (read access is enough)
+#   BACKUP_PASSPHRASE    a long passphrase; keep a copy somewhere safe, it is the only way to open a backup
+# Without them the job only says so and stops.
+#
+# Each night: pg_dump -> encrypt with the passphrase (AES-256, gpg) -> restore the encrypted copy into a
+# throwaway PostgreSQL -> check every vault's hash chain (scripts/verify_backup.py) -> keep the
+# encrypted file as a workflow artifact for 30 days. Only the encrypted file is ever stored.
+#
+# To restore:  gpg -d mmk-YYYY-MM-DD.dump.gpg > mmk.dump
+#              pg_restore --no-owner --no-acl -d "$NEW_DATABASE_URL" mmk.dump
+name: backup
+
+on:
+  schedule:
+    - cron: "17 18 * * *"   # 02:17 in Manila
+  workflow_dispatch: {}
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      restore:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: restore }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      HAS_SECRETS: ${{ secrets.BACKUP_DATABASE_URL != '' && secrets.BACKUP_PASSPHRASE != '' }}
+    steps:
+      - name: Check secrets
+        if: env.HAS_SECRETS != 'true'
+        run: echo "::notice::Backup skipped - add BACKUP_DATABASE_URL and BACKUP_PASSPHRASE as repository secrets."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRETS == 'true'
+
+      - name: Install PostgreSQL 17 client
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Dump and encrypt
+        if: env.HAS_SECRETS == 'true'
+        env:
+          DB: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          name="mmk-$(date -u +%F).dump"
+          pg_dump --format=custom --no-owner --no-acl --dbname="$DB" --file="$RUNNER_TEMP/$name"
+          printf '%s' "$PASS" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --symmetric --cipher-algo AES256 --output "$name.gpg" "$RUNNER_TEMP/$name"
+          rm -f "$RUNNER_TEMP/$name"
+          echo "BACKUP=$name.gpg" >> "$GITHUB_ENV"
+          ls -l "$name.gpg"
+
+      - name: Restore the encrypted copy into a throwaway database
+        if: env.HAS_SECRETS == 'true'
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$PASS" | gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-fd 0 \
+            --decrypt --output "$RUNNER_TEMP/check.dump" "$BACKUP"
+          pg_restore --no-owner --no-acl --exit-on-error \
+            --dbname=postgresql://postgres:postgres@localhost:5432/restore "$RUNNER_TEMP/check.dump"
+          rm -f "$RUNNER_TEMP/check.dump"
+
+      - uses: actions/setup-python@v5
+        if: env.HAS_SECRETS == 'true'
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+
+      - name: Verify every vault in the restored copy
+        if: env.HAS_SECRETS == 'true'
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/restore
+          JWT_SECRET: backup-check-only
+        run: |
+          pip install -q -r requirements.txt
+          python -m scripts.verify_backup
+
+      - name: Keep the encrypted backup
+        if: env.HAS_SECRETS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP }}
+          path: ${{ env.BACKUP }}
+          retention-days: 30
+          if-no-files-found: error
