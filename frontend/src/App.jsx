@@ -15,7 +15,6 @@ const EntryDetail = lazy(() => import('./pages/EntryDetail'))
 const Beneficiaries = lazy(() => import('./pages/Beneficiaries'))
 const PolicyEditor = lazy(() => import('./pages/PolicyEditor'))
 const Assistant = lazy(() => import('./pages/Assistant'))
-const VaultIntegrity = lazy(() => import('./pages/VaultIntegrity'))
 const Settings = lazy(() => import('./pages/Settings'))
 const BeneficiaryHome = lazy(() => import('./pages/BeneficiaryHome'))
 const Letters = lazy(() => import('./pages/Letters'))
@@ -77,7 +76,7 @@ export default function App() {
         <Route path="/beneficiaries" element={<Beneficiaries />} />
         <Route path="/policy" element={<PolicyEditor />} />
         <Route path="/access" element={<Navigate to="/policy?view=access" replace />} />
-        <Route path="/vault" element={<VaultIntegrity />} />
+        <Route path="/vault" element={<Navigate to="/settings#vault" replace />} />
       </Route>
       <Route element={<Guard role="beneficiary"><Layout /></Guard>}>
         <Route path="/home" element={<BeneficiaryHome />} />

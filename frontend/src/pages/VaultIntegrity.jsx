@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api, fmtDate } from '../api'
 import { Alert, Card, Hash, PageHeader, Section, Spinner, Tag, useAsync, useToast } from '../components/ui'
 import NavIcon from '../components/NavIcon'
+import { FOOT } from './Settings'
 
 function Report({ title, r }) {
   return (
@@ -16,7 +17,19 @@ function Report({ title, r }) {
   )
 }
 
-export default function VaultIntegrity() {
+// Inside Settings it is one section with its buttons in the footer; on its own, a page.
+function Wrap({ embedded, actions, children }) {
+  if (embedded) return <Section id="vault" title="Vault integrity" bodyClassName="p-5 sm:p-6">{children}<div className={FOOT}>{actions}</div></Section>
+  return <><PageHeader title="Vault integrity" actions={actions} />{children}</>
+}
+
+function Records({ embedded, title, children }) {
+  if (embedded) return <div className="mt-6">{title}<div className="mt-4">{children}</div></div>
+  return <Section className="mt-6" bodyClassName="p-5 sm:p-6" title={title}>{children}</Section>
+}
+
+// Shown inside Settings (embedded) as one section; the old /vault address leads there.
+export default function VaultIntegrity({ embedded = false }) {
   const v = useAsync(() => api('/api/vault/verify'))
   const audit = useAsync(() => api('/api/vault/audit'))
   const [exporting, setExporting] = useState(false)
@@ -42,13 +55,12 @@ export default function VaultIntegrity() {
     } catch (e) { setError(e.message) } finally { setExporting(false) }
   }
 
+  const actions = <>
+    <button className="btn-secondary" onClick={() => { v.reload(); audit.reload() }}>Verify again</button>
+    <button className="btn-secondary" onClick={exportVault} disabled={exporting}>{exporting ? 'Exporting…' : copied ? 'Copied to clipboard' : import.meta.env.VITE_WEB_RUNTIME === '1' ? 'Copy vault export (JSON)' : 'Export vault (JSON)'}</button>
+  </>
   return (
-    <>
-      <PageHeader title="Vault integrity"
-        actions={<>
-          <button className="btn-secondary" onClick={() => { v.reload(); audit.reload() }}>Verify again</button>
-          <button className="btn-secondary" onClick={exportVault} disabled={exporting}>{exporting ? 'Exporting…' : copied ? 'Copied to clipboard' : import.meta.env.VITE_WEB_RUNTIME === '1' ? 'Copy vault export (JSON)' : 'Export vault (JSON)'}</button>
-        </>} />
+    <Wrap embedded={embedded} actions={actions}>
       <Alert onClose={() => setError('')}>{error}</Alert>
       {v.loading ? <Spinner label="Verifying your vault" /> : v.error ? (
         <div className="mb-6 rounded-2xl bg-cream-200 px-6 py-4 text-ink-600" role="status">
@@ -68,7 +80,7 @@ export default function VaultIntegrity() {
             {v.data.sealed && <p className="text-sm">The vault is sealed.</p>}
             </div>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
+          <div className={`grid gap-4 ${embedded ? 'xl:grid-cols-3' : 'md:grid-cols-3'}`}>
             <Report title="Entries & revisions" r={v.data.entries} />
             <Report title="Policy versions" r={v.data.policy} />
             <Report title="Audit log" r={v.data.audit} />
@@ -77,8 +89,8 @@ export default function VaultIntegrity() {
         </>
       )}
 
-      <Section className="mt-6" bodyClassName="p-5 sm:p-6"
-        title={<div role="tablist" className="flex rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium">
+      <Records embedded={embedded}
+        title={<div role="tablist" className="inline-flex rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium">
           {[['chain', 'Record chain', v.data?.records?.length], ['audit', 'Audit log', audit.data?.length]].map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
               className={`rounded-lg px-3 py-1.5 transition ${view === k ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200'}`}>
@@ -86,7 +98,7 @@ export default function VaultIntegrity() {
             </button>
           ))}
         </div>}>
-        {view === 'chain' ? (v.data ? <div className="max-h-[32rem] overflow-auto">
+        {view === 'chain' ? (v.data ? <div className="max-h-[32rem] overflow-auto pl-2">
             <ol className="relative space-y-3 border-l-2 border-gold-400/60 pl-6">
             {v.data.records.map((r) => (
               <li key={r.seq} className="relative">
@@ -122,7 +134,7 @@ export default function VaultIntegrity() {
         )}
           </>
         )}
-      </Section>
-    </>
+      </Records>
+    </Wrap>
   )
 }

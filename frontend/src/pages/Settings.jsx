@@ -8,6 +8,7 @@ import { ExecutorSettings } from '../components/Executor'
 import { Alert, Field, PageHeader, Section, Spinner, useAsync, useToast } from '../components/ui'
 import { Icon } from '../components/NavIcon'
 import { check, rules } from '../validation'
+import VaultIntegrity from './VaultIntegrity'
 
 // Every section ends the same way: a line, then its action on the right (and a note on the left, if any).
 export const FOOT = 'mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 pt-4'
@@ -74,6 +75,7 @@ export default function Settings() {
   // One section at a time; the address keeps it (#password), so links and Back work.
   const sections = [['profile', 'Profile', 'person'], ['password', 'Password', 'lock'],
     ...(isOwner ? [['executor', 'Executor', 'people']] : []), ['data', 'Your data', 'download'],
+    ...(isOwner ? [['vault', 'Vault integrity', 'vault']] : []),
     ...(isOwner ? [['seal', 'Seal vault', 'shield-lock'], ...(user.death_triggered_at ? [] : [['delete', 'Delete account', 'trash']])] : [])]
   const current = sections.find(([id]) => `#${id}` === location.hash)?.[0] || 'profile'
   const show = (id) => { setMsg({}); setFields({}); navigate({ hash: id }, { replace: true }) }
@@ -147,6 +149,8 @@ export default function Settings() {
         {isOwner && current === 'executor' && <ExecutorSettings />}
 
         {current === 'data' && <YourData />}
+
+        {isOwner && current === 'vault' && <VaultIntegrity embedded />}
 
         {isOwner && current === 'seal' && (
           <Section id="seal" className="border-rose-600/30" title={<h2 id="seal-h" className="text-lg font-semibold text-rose-600">Seal vault</h2>}

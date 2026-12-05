@@ -49,6 +49,7 @@ test('deleting a diary entry removes it and the vault still verifies', async ({ 
   await expect(page.getByText('Entry deleted.')).toBeVisible()
   await expect(page.locator('li button').filter({ hasText: 'Garden' })).toHaveCount(0)
   await page.goto('/vault')
+  await expect(page).toHaveURL(/\/settings#vault/)
   await expect(page.getByText('Verified: every record matches its hash')).toBeVisible()
 })
 

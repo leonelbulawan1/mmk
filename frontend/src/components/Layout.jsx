@@ -10,7 +10,7 @@ const OWNER_NAV = [
   [null, [['/dashboard', 'Dashboard', 'dashboard'], ['/entries', 'Entry', 'entries']]],
   ['Legacy', [['/beneficiaries', 'Beneficiaries', 'people'], ['/policy', 'Legacy policy', 'policy'],
     ['/assistant', 'AI assistant', 'assistant']]],
-  ['Account', [['/vault', 'Vault integrity', 'vault'], ['/settings', 'Settings', 'settings']]],
+  ['Account', [['/settings', 'Settings', 'settings']]],
 ]
 const BENEFICIARY_NAV = [
   [null, [['/home', 'Home', 'home'], ['/letters', 'Letters', 'letters'], ['/assistant', 'Ask MMK', 'assistant']]],
