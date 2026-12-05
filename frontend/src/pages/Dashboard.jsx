@@ -12,13 +12,13 @@ function Row({ onOpen, className, children }) {
   return <button type="button" onClick={onOpen} className={className}>{children}</button>
 }
 
-// One column of the summary strip: label over a number (not a link).
-function Stat({ label, value, highlight, className = '' }) {
+// One column of the summary strip: label over a number; opens that list.
+function Stat({ label, value, to, highlight, className = '' }) {
   return (
-    <div className={`border-cream-300 px-5 py-4 text-center sm:px-6 ${className}`}>
-      <p className="text-sm font-medium text-ink-500">{label}</p>
+    <Link to={to} className={`group border-cream-300 px-5 py-4 text-center transition-colors hover:bg-cream-100/60 sm:px-6 ${className}`}>
+      <p className="text-sm font-medium text-ink-500 group-hover:text-bark-500">{label}</p>
       <p className={`mt-1 text-3xl font-semibold leading-none ${highlight ? 'text-bark-500' : 'text-ink-700'}`}>{value}</p>
-    </div>
+    </Link>
   )
 }
 
@@ -38,9 +38,9 @@ export default function Dashboard() {
   const draft = draftList[0]
 
   return (
-    // The page itself does not scroll: it fills the window, and only the Recent entries list scrolls.
-    // (Window height minus the page padding, and on small screens the top bar.)
-    <div className="flex h-[calc(100dvh-103px)] min-h-[520px] flex-col lg:h-[calc(100dvh-36px)]">
+    // On large screens the page fills the window and only the Recent list scrolls;
+    // on phones and tablets the whole page scrolls.
+    <div className="flex flex-col lg:h-[calc(100dvh-36px)] lg:min-h-[520px]">
       <div className="shrink-0">
       <PageHeader eyebrow={`${greeting},`} title={data.owner_first_name || data.owner}
         subtitle={sealed ? 'Vault sealed.' : 'What would you like to remember today?'}
@@ -63,18 +63,16 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="border-b border-cream-300 pb-4">
       <div className="card grid grid-cols-2 overflow-hidden p-0 lg:grid-cols-4">
-        <Stat label="Diary entries" value={data.entry_count} className="border-b border-r lg:border-b-0" />
-        <Stat label="Letters" value={data.letter_count} className="border-b lg:border-b-0 lg:border-r" />
-        <Stat label="Beneficiaries" value={data.beneficiary_count} className="border-r" />
-        <Stat label="Needs review" value={data.pending_reviews} highlight={data.pending_reviews > 0} />
-      </div>
+        <Stat label="Diary entries" value={data.entry_count} to="/entries?kind=text" className="border-b border-r lg:border-b-0" />
+        <Stat label="Letters" value={data.letter_count} to="/entries?kind=letter" className="border-b lg:border-b-0 lg:border-r" />
+        <Stat label="Beneficiaries" value={data.beneficiary_count} to="/beneficiaries" className="border-r" />
+        <Stat label="Needs review" value={data.pending_reviews} to="/entries?review=1" highlight={data.pending_reviews > 0} />
       </div>
       </div>
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">
-        <Section className="flex min-h-0 min-w-0 flex-1 flex-col" title="Recent entries" bodyClassName="relative min-h-0 flex-1 overflow-y-auto p-0"
+        <Section className="flex min-h-0 min-w-0 flex-1 flex-col" title="Recent" bodyClassName="relative min-h-0 flex-1 p-0 lg:overflow-y-auto"
           actions={<Link to="/entries" className="link inline-flex items-center gap-1.5">View all<NavIcon name="arrow-right" size={14} /></Link>}>
           {data.recent.length === 0 ? (
             <div className="p-6">
@@ -87,12 +85,12 @@ export default function Dashboard() {
                 return (
                   <li key={e.id}>
                     <Row onOpen={() => (e.kind === 'letter' ? setOpenLetter(e) : setOpenEntry(e))} className="group flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-cream-100/60 sm:px-6">
-                      <div className="w-14 shrink-0 whitespace-nowrap text-center" aria-hidden>
+                      <div className="w-16 shrink-0 whitespace-nowrap text-center" aria-hidden>
                         <p className="text-2xl font-semibold leading-none text-ink-700">{d.getDate()}</p>
-                        <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-bark-500">{d.toLocaleString('en', { month: 'short' })} {String(d.getFullYear()).slice(2)}</p>
+                        <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-bark-500">{d.toLocaleString('en', { month: 'short' })} {d.getFullYear()}</p>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-ink-700 group-hover:text-bark-500"><span className="sr-only">{fmtDate(e.entry_date)}: </span>{e.title?.trim() || (e.snippet || '').split(/\s+/).slice(0, 7).join(' ') || 'Untitled'}</p>
+                        <p className="flex items-center gap-1.5 truncate font-semibold text-ink-700 group-hover:text-bark-500"><span className="sr-only">{fmtDate(e.entry_date)}: </span>{e.kind === 'letter' && <span className="shrink-0 text-bark-500 sm:hidden" title="Letter"><NavIcon name="letters" size={14} /></span>}<span className="truncate">{e.title?.trim() || (e.snippet || '').split(/\s+/).slice(0, 7).join(' ') || 'Untitled'}</span></p>
                         <p className="truncate text-sm text-ink-400">{e.title?.trim() ? e.snippet : (e.snippet || '').split(/\s+/).slice(7).join(' ')}</p>
                       </div>
                       {e.kind === 'letter' && <span className="hidden shrink-0 sm:inline"><Tag>Letter to {e.recipient_name || e.recipient}</Tag></span>}

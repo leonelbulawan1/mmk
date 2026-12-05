@@ -22,5 +22,14 @@ test('a wrong password shows a clear error', async ({ page }) => {
 test('the owner signs in and lands on the dashboard', async ({ page }) => {
   await signIn(page)
   await expect(page.getByRole('heading', { level: 1, name: OWNER.name.split(' ')[0], exact: true })).toBeVisible()  // first name only
-  await expect(page.getByText('Recent entries')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recent', exact: true })).toBeVisible()
+})
+
+test('dashboard numbers open their lists', async ({ page }) => {
+  await signIn(page)
+  await page.getByRole('link', { name: /Needs review/ }).click()
+  await expect(page).toHaveURL(/\/entries\?review=1/)
+  await page.goto('/dashboard')
+  await page.getByRole('link', { name: /Letters\s*2/ }).click()
+  await expect(page).toHaveURL(/kind=letter/)
 })
