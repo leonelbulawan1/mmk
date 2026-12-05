@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, drafts, fmtDate, newDraftId, today, tokenStore } from '../api'
 import { useAuth } from '../auth'
-import DiffView from '../components/DiffView'
 import { Alert, Card, ConfirmDialog, Dialog, Field, PageHeader, useAsync, useToast } from '../components/ui'
 import { correctAll, correctAtCaret, nameMap } from '../autocorrect'
 import NavIcon from '../components/NavIcon'
@@ -12,38 +11,6 @@ const MODES = [
   { key: 'light_fix', label: 'Light Fix', short: 'Fixes small typos. Your original is kept.' },
   { key: 'review', label: 'Review', short: 'Shows suggested fixes after you save. You choose what to keep.' },
 ]
-const SAMPLE = 'today i recieved a letter from Lina , it was teh nicest surprise.'
-
-/** What the chosen mode would do with the text (or a sample). Nothing is saved. */
-function ModePreview({ mode, text }) {
-  const [preview, setPreview] = useState(null)
-  const [error, setError] = useState('')
-  const input = text.trim() ? text : SAMPLE
-  useEffect(() => {
-    const t = setTimeout(() => {
-      api('/api/entries/preview', { method: 'POST', body: { text: input, mode } })
-        .then((p) => { setPreview(p); setError('') }).catch((e) => setError(e.message))
-    }, 300)
-    return () => clearTimeout(t)
-  }, [input, mode])
-
-  if (error) return <Alert>{error}</Alert>
-  if (!preview) return null
-  return (
-    <div className="rounded-xl bg-cream-100 p-3 text-sm">
-      <p className="mb-1.5 text-xs font-medium text-ink-400">{text.trim() ? 'Your text' : 'Example'}:</p>
-      {preview.mode === 'verbatim' && <p className="line-clamp-4">{preview.original}</p>}
-      {preview.mode === 'light_fix' && (preview.revision_text
-        ? <><p className="line-clamp-4">{preview.revision_text}</p>
-          <p className="pt-1.5 text-xs text-ink-400">{preview.changes.length} fix{preview.changes.length === 1 ? '' : 'es'}</p></>
-        : <p className="text-ink-400">Nothing to fix.</p>)}
-      {preview.mode === 'review' && (preview.suggestions.length
-        ? <><div className="line-clamp-6"><DiffView ops={preview.suggestions} /></div></>
-        : <p className="text-ink-400">No suggestions.</p>)}
-    </div>
-  )
-}
-
 // One labelled row of the composer header, like the To / Subject lines of an email.
 function Row({ label, htmlFor, children, error }) {
   return (
@@ -72,7 +39,6 @@ export default function CreateEntry({ modal = false }) {
   const [draft] = useState(() => (params.get('draft') ? drafts.get(user.id, params.get('draft')) : null))
   const draftId = useRef(draft?.id || newDraftId())
   const [mode, setMode] = useState(draft?.mode || initialMode)
-  const [showPreview, setShowPreview] = useState(false)
   const beneficiaries = useAsync(() => api('/api/beneficiaries'))
   // "New letter" on Diary entries opens the composer with ?kind=letter (a draft keeps its text either way).
   const kindParam = params.get('kind') === 'letter' ? 'letter' : params.get('kind') === 'text' ? 'text' : null
@@ -348,10 +314,6 @@ export default function CreateEntry({ modal = false }) {
                     </button>
                   ))}
                 </div>
-                <button type="button" onClick={() => setShowPreview(!showPreview)} aria-expanded={showPreview}
-                  className="btn-ghost px-3 text-bark-500">
-                  {showPreview ? 'Hide preview' : 'Preview'}
-                </button>
               </div>}
               <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
                 <span className="text-xs text-ink-400" title={`${chars} characters · ${minutes} min read`} aria-live="polite">
@@ -366,7 +328,6 @@ export default function CreateEntry({ modal = false }) {
               </div>
             </div>
             {saveHint && form.text.trim() && <p id="save-hint" className="mt-2 text-xs text-rose-600">{saveHint}</p>}
-            {!isLetter && showPreview && <div className="mt-3"><ModePreview mode={mode} text={form.text} /></div>}
           </div>
         </div>
       </form>
