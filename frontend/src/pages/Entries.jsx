@@ -361,7 +361,7 @@ export default function Entries() {
         <div role="group" aria-label="Letter status" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 text-sm">
           {LETTER_FILTERS.map(([v, label]) => (
             <button key={v || 'all'} type="button" aria-pressed={status === v} onClick={() => update('status', v)}
-              className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 font-medium transition-colors ${status === v ? 'border-ink-700 bg-ink-700 text-cream-50' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 font-medium transition-colors ${status === v ? 'border-ink-700 bg-ink-700 text-cream-50' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
           ))}
         </div>
       )}
