@@ -103,7 +103,7 @@ export default function VaultIntegrity() {
           </ol>
         </div> : <p className="text-sm text-ink-400">Not checked.</p>) : (
           <>
-        {audit.loading ? <Spinner label="Loading audit log" /> : (
+        {audit.loading ? <Spinner variant="list" rows={4} label="Loading audit log" /> : (
           <div className="max-h-[32rem] overflow-y-auto">
             <table className="w-full text-sm">
               <thead><tr className="sticky top-0 bg-cream-50 text-left text-xs text-ink-400"><th className="py-2">When</th><th>Action</th><th>By</th><th>Details</th></tr></thead>

@@ -69,7 +69,7 @@ export default function Settings() {
       .finally(() => setBusy(''))
   }
 
-  if (s.loading) return <Spinner label="Loading settings" />
+  if (s.loading) return <Spinner variant="page" label="Loading settings" />
   const phrase = s.data?.confirm_phrase || 'SEAL MY VAULT'
   // One section at a time; the address keeps it (#password), so links and Back work.
   const sections = [['profile', 'Profile', 'person'], ['password', 'Password', 'lock'],

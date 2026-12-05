@@ -129,7 +129,7 @@ export default function Beneficiaries() {
 
       <div>
         <Section className="min-w-0" title="Your beneficiaries" bodyClassName="p-0">
-          {list.loading ? <div className="px-6"><Spinner label="Loading beneficiaries" /></div> : !list.data?.length ? (
+          {list.loading ? <div className="px-6"><Spinner variant="list" rows={3} label="Loading beneficiaries" /></div> : !list.data?.length ? (
             <div className="p-6"><Empty title="No beneficiaries yet" action={!sealed && <button type="button" className="btn-primary" onClick={() => setAdding(true)}>Add beneficiary</button>} /></div>
           ) : (
             <ul className="divide-y divide-cream-200">

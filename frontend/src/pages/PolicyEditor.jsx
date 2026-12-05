@@ -74,7 +74,7 @@ export default function PolicyEditor() {
     return () => { window.removeEventListener('beforeunload', onUnload); document.removeEventListener('click', onClick, true) }
   }, [])
 
-  if (policy.loading) return <Spinner label="Loading your legacy policy" />
+  if (policy.loading) return <Spinner variant="page" rows={8} label="Loading your legacy policy" />
   if (policy.error) return <Alert>{policy.error}</Alert>
   const frozen = policy.data.frozen
   const dirty = source !== policy.data.source

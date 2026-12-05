@@ -40,7 +40,7 @@ export default function EntryDetail() {
     if (e && location.state?.revise && !sealed && e.kind !== 'letter') { setDraft(e.current_text); setEditing(true) }
   }, [e?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) return <Spinner label="Loading entry" />
+  if (loading) return <Spinner variant="text" label="Loading entry" />
   if (error) return <Alert>{error}</Alert>
 
   const revise = async (text, source) => {

@@ -8,7 +8,7 @@ export default function Letters() {
   return (
     <>
       <PageHeader title="Letters" />
-      {letters.loading ? <Spinner label="Loading letters" /> : letters.error ? <Alert>{letters.error}</Alert> : !letters.data.length ? (
+      {letters.loading ? <Spinner variant="list" label="Loading letters" /> : letters.error ? <Alert>{letters.error}</Alert> : !letters.data.length ? (
         <Empty title="No letters yet" />
       ) : (
         <div className="space-y-8">

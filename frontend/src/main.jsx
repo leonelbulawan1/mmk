@@ -25,22 +25,25 @@ function Shell({ children }) {
 
 function Loading({ step, pct, error }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <img src="./favicon.svg" alt="" className="h-16 w-16" />
-      <h1 className="mt-4 text-4xl font-extrabold tracking-[0.06em]">MMK</h1>
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 text-center" role="status" aria-live="polite">
+      <img src="./favicon.svg" alt="" className="h-14 w-14" />
+      <h1 className="mt-4 text-3xl font-extrabold tracking-[0.08em] text-ink-700">MMK</h1>
       {error ? (
-        <p className="mt-6 max-w-md text-sm text-rose-600">The demo could not start: {error}</p>
+        <div className="mt-8 w-72 fade-in">
+          <p className="text-sm font-medium text-ink-700">Couldn’t start</p>
+          <p className="mt-1 break-words text-xs text-ink-400">{error}</p>
+          <button className="btn-primary btn-sm mt-5" onClick={() => location.reload()}>Try again</button>
+        </div>
       ) : (
-        <>
-          <p className="mt-6 text-sm text-ink-500">{step}…</p>
-          <div className="mt-3 h-1.5 w-64 overflow-hidden rounded-full bg-cream-300">
-            <div className="h-full bg-gold-500 transition-all duration-500" style={{ width: `${pct}%` }} />
+        <div className="mt-8 w-72">
+          <div className="h-1 overflow-hidden rounded-full bg-cream-300" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Loading">
+            <div className="h-full rounded-full bg-gold-500 transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-6 max-w-md text-xs text-ink-400">
-            The full system runs inside this page: the Python backend in WebAssembly, the access rules in SWI-Prolog,
-            and a private SQLite database in your browser. First load takes a little while.
-          </p>
-        </>
+          <div className="mt-3 flex justify-between text-xs text-ink-400">
+            <span>{step}</span>
+            <span className="tabular-nums">{pct}%</span>
+          </div>
+        </div>
       )}
     </div>
   )

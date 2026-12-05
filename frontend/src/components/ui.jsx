@@ -72,19 +72,99 @@ export function Alert({ kind = 'error', children, onClose }) {
   )
 }
 
-// Loading indicator. After a few seconds it explains the wait (the free server sleeps when idle).
-export function Spinner({ label = 'Loading' }) {
+// Loading. Page loads show placeholders shaped like the page (variant "page", "list" or "text");
+// short waits inside a section show a small ring. After a few seconds a quiet line says the
+// server is still answering (the free server sleeps when idle).
+export function Skeleton({ className = '' }) {
+  return <span aria-hidden className={`skeleton block ${className}`} />
+}
+
+function useSlow(ms = 6000) {
   const [slow, setSlow] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t) }, [])
-  return (
-    <div className="flex flex-col items-start gap-1 py-10 text-ink-400" role="status" aria-live="polite">
-      <div className="flex items-center gap-3">
-        <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-gold-500 border-t-transparent" />
-        <span className="text-sm">{label}…</span>
+  useEffect(() => { const t = setTimeout(() => setSlow(true), ms); return () => clearTimeout(t) }, [ms])
+  return slow
+}
+
+function SlowNote({ show }) {
+  return show ? <p className="pt-3 text-xs text-ink-400 fade-in">Still loading…</p> : null
+}
+
+export function Spinner({ label = 'Loading', variant = 'ring', rows = 4 }) {
+  const slow = useSlow()
+  const status = { role: 'status', 'aria-live': 'polite', 'aria-busy': true }
+  if (variant === 'page') {
+    return (
+      <div {...status} className="fade-in">
+        <span className="sr-only">{label}</span>
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="mt-3 h-4 w-80 max-w-full" />
+        <div className="mt-8 grid gap-4 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => <div key={i} className="card p-5"><Skeleton className="h-4 w-24" /><Skeleton className="mt-4 h-7 w-16" /></div>)}
+        </div>
+        <div className="card mt-6 space-y-4 p-6">
+          {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={`h-4 ${['w-full', 'w-11/12', 'w-4/5', 'w-2/3'][i % 4]}`} />)}
+        </div>
+        <SlowNote show={slow} />
       </div>
-      {slow && <p className="pl-7 text-xs">Still loading…</p>}
+    )
+  }
+  if (variant === 'list') {
+    return (
+      <div {...status} className="fade-in">
+        <span className="sr-only">{label}</span>
+        <div className="space-y-3">
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="card flex items-start gap-4 p-5">
+              <Skeleton className="h-11 w-11 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="mt-3 h-3.5 w-full" />
+                <Skeleton className="mt-2 h-3.5 w-3/4" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <SlowNote show={slow} />
+      </div>
+    )
+  }
+  if (variant === 'text') {
+    return (
+      <div {...status} className="fade-in py-2">
+        <span className="sr-only">{label}</span>
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="mt-2 h-3.5 w-40" />
+        <div className="mt-6 space-y-3">
+          {Array.from({ length: rows + 2 }, (_, i) => <Skeleton key={i} className={`h-3.5 ${i === rows + 1 ? 'w-2/5' : ['w-full', 'w-11/12', 'w-full', 'w-5/6'][i % 4]}`} />)}
+        </div>
+        <SlowNote show={slow} />
+      </div>
+    )
+  }
+  return (
+    <div {...status} className="flex flex-col items-center justify-center gap-3 py-12 text-ink-400 fade-in">
+      <span aria-hidden className="spinner-ring h-6 w-6" />
+      <span className="text-sm">{label}</span>
+      {slow && <span className="text-xs">Still loading…</span>}
     </div>
   )
+}
+
+// The whole-window wait before the app is ready (sign-in check, first code download).
+export function Splash() {
+  const slow = useSlow()
+  return (
+    <div role="status" aria-live="polite" aria-busy className="flex min-h-screen flex-col items-center justify-center fade-in">
+      <span className="sr-only">Loading</span>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-14 w-14" />
+      <span aria-hidden className="spinner-ring mt-6 h-5 w-5" />
+      <p className={`mt-4 h-4 text-xs text-ink-400 ${slow ? 'fade-in' : 'invisible'}`}>Still loading…</p>
+    </div>
+  )
+}
+
+export function TopProgress() {
+  return <div className="top-progress" role="progressbar" aria-label="Loading" />
 }
 
 // Short confirmations ("Profile saved."), shown in the corner and gone after a few seconds.

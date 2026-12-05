@@ -91,7 +91,7 @@ export function EntryModal({ entry, onClose, onDeleted, onSaved }) {
         </span>}
         footer={sealed ? <button type="button" data-autofocus className="btn-secondary" onClick={onClose}>Close</button>
           : <Actions onClose={onClose} onDelete={() => setConfirm(true)} onEdit={startEdit} />}>
-        {full.loading ? <Spinner label="Loading entry" /> : full.error ? <Alert>{full.error}</Alert> : (
+        {full.loading ? <Spinner variant="text" label="Loading entry" /> : full.error ? <Alert>{full.error}</Alert> : (
           <>
             <div className="max-w-2xl whitespace-pre-wrap text-lg leading-[1.8] text-ink-600">{e.current_text}</div>
             {(e.topics?.length > 0 || e.names?.length > 0) && (
@@ -152,7 +152,7 @@ export function LetterModal({ letter, onClose }) {
         
         <button type="button" data-autofocus className="btn-secondary" onClick={onClose}>Close</button>
       </>}>
-      {full.loading ? <Spinner label="Loading letter" /> : full.error ? <Alert>{full.error}</Alert> : (
+      {full.loading ? <Spinner variant="text" label="Loading letter" /> : full.error ? <Alert>{full.error}</Alert> : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-cream-300 bg-cream-100/60 px-4 py-3 text-sm">
             <div>

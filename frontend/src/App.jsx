@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
 import Layout from './components/Layout'
-import { Spinner } from './components/ui'
+import { Splash } from './components/ui'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ForgotPassword from './pages/ForgotPassword'
@@ -23,7 +23,7 @@ const Review = lazy(() => import('./pages/Review'))
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="p-10"><Spinner /></div>
+  if (loading) return <Splash />
   if (!user) return <Navigate to="/login" replace />
   if (role && user.role !== role) return <Navigate to={user.role === 'owner' ? '/dashboard' : '/home'} replace />
   return children
@@ -31,7 +31,7 @@ function Guard({ role, children }) {
 
 function PublicOnly({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return null
+  if (loading) return <Splash />
   if (user) return <Navigate to={user.role === 'owner' ? '/dashboard' : '/home'} replace />
   return children
 }
@@ -48,7 +48,7 @@ export default function App() {
   const location = useLocation()
   const background = location.pathname === '/entries/new' && location.state?.background
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<Splash />}>
     {background && (
       <Routes>
         <Route path="/entries/new" element={<Guard role="owner"><CreateEntry modal /></Guard>} />

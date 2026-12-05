@@ -79,7 +79,7 @@ export async function boot(progress = () => {}) {
   progress('Loading libraries', 45)
   await py.loadPackage(PYODIDE_PACKAGES)
 
-  progress('Loading the MMK backend', 65)
+  progress('Loading backend', 65)
   const manifest = await (await fetch(RUNTIME + 'manifest.json')).json()
   py.FS.mkdirTree('/tmp/pkgs')
   for (const w of manifest.wheels) py.FS.writeFile('/tmp/pkgs/' + w, await bytes(RUNTIME + 'wheels/' + w))
@@ -106,7 +106,7 @@ os.makedirs('/data', exist_ok=True)
   const saved = await kvGet('db')
   if (saved) py.FS.writeFile(DB_PATH, saved)
   const webrun = py.pyimport('app.webrun')
-  progress(saved ? 'Verifying your saved vault' : 'Writing the demo diary (first visit only)', 88)
+  progress(saved ? 'Verifying vault' : 'Preparing demo data', 88)
   webrun.boot(DB_PATH, secret)
   state = { persistent: (await kvGet('jwt_secret')) === secret, restored: !!saved }
 

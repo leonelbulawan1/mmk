@@ -2,7 +2,7 @@ import { Suspense, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { PendingReportBanner } from './Executor'
-import { ConfirmDialog, Spinner } from './ui'
+import { ConfirmDialog, TopProgress } from './ui'
 import NavIcon from './NavIcon'
 
 // Sidebar sections: [heading, [[path, label, icon], …]]. A null heading has no label.
@@ -121,7 +121,7 @@ export default function Layout() {
               : 'This diary is sealed.'}
           </div>
         )}
-        <div className="px-3 pb-6 pt-3 sm:px-4 lg:px-5"><Suspense fallback={<Spinner />}><Outlet /></Suspense></div>
+        <div className="px-3 pb-6 pt-3 sm:px-4 lg:px-5"><Suspense fallback={<TopProgress />}><Outlet /></Suspense></div>
       </main>
     </div>
   )

@@ -373,7 +373,7 @@ export default function Entries() {
         ) : (
           draftCard(draftShown)
         )
-      ) : state.error ? <Alert>{state.error}</Alert> : state.loading ? <Spinner label={kind === 'letter' ? 'Loading letters' : 'Loading entries'} /> : shown.length === 0 ? (
+      ) : state.error ? <Alert>{state.error}</Alert> : state.loading ? <Spinner variant="list" label={kind === 'letter' ? 'Loading letters' : 'Loading entries'} /> : shown.length === 0 ? (
         <Empty title={params.get('q') || topic || reviewOnly || status ? 'No matches' : kind === 'letter' ? 'No letters yet' : kind === 'all' ? 'Nothing written yet' : 'No diary entries yet'}
           action={!user.death_triggered_at && !(params.get('q') || topic || reviewOnly || status) && <Link to={kind === 'letter' ? '/entries/new?kind=letter' : '/entries/new'} state={{ background: location }} className="btn-primary">{kind === 'letter' ? 'Write a letter' : 'Write an entry'}</Link>} />
       ) : (

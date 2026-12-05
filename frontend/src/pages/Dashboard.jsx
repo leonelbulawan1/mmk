@@ -30,7 +30,7 @@ export default function Dashboard() {
   const [openLetter, setOpenLetter] = useState(null)
   const [draftList, setDraftList] = useState(() => drafts.list(user.id))
   useEffect(() => { if (!user.death_triggered_at) drafts.sync(user.id).then(setDraftList) }, [user.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (loading) return <Spinner label="Loading your dashboard" />
+  if (loading) return <Spinner variant="page" label="Loading your dashboard" />
   if (error) return <Alert>{error}</Alert>
   const sealed = !!data.death_triggered_at
   const hour = new Date().getHours()

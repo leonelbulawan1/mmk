@@ -28,7 +28,7 @@ function CaseView({ id, onChanged }) {
   const [form, setForm] = useState({ note: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  if (c.loading) return <Spinner label="Loading report" />
+  if (c.loading) return <Spinner variant="text" label="Loading report" />
   if (c.error) return <Alert>{c.error}</Alert>
   const d = c.data
   const act = async (step, body) => {
@@ -118,7 +118,7 @@ export default function Review() {
   return (
     <>
       <PageHeader title="Review reports" />
-      {list.loading ? <Spinner label="Loading reports" /> : list.error ? <Alert>{list.error}</Alert> : !list.data.length ? (
+      {list.loading ? <Spinner variant="list" rows={3} label="Loading reports" /> : list.error ? <Alert>{list.error}</Alert> : !list.data.length ? (
         <Empty title="No reports" />
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
