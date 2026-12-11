@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api, fmtDate } from '../api'
 import { useAuth } from '../auth'
+import { useChat } from './Assistant'
 import { Alert, Empty, Field, PageHeader, Section, Spinner, Tag, useAsync, useToast, Dialog } from '../components/ui'
 import { check, focusFirst, rules } from '../validation'
 import NavIcon from '../components/NavIcon'
@@ -46,6 +46,7 @@ function FixEmail({ b, onSaved }) {
 }
 
 export default function Beneficiaries() {
+  const chat = useChat()
   const { user } = useAuth()
   const sealed = !!user.death_triggered_at
   const list = useAsync(() => api('/api/beneficiaries'))
@@ -155,7 +156,7 @@ export default function Beneficiaries() {
                     </div>
                     {!sealed && (
                       <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-                        <Link className="btn-secondary btn-sm" to={`/assistant?as=${b.handle}`}>Preview as {b.first_name || b.display_name}</Link>
+                        <button type="button" className="btn-secondary btn-sm" onClick={() => chat.open(b.handle)}>Preview as {b.first_name || b.display_name}</button>
                         {!b.activated && <button className="btn-secondary btn-sm" onClick={() => reissue(b)}>Send invite again</button>}
                         <button className="btn-ghost btn-sm" onClick={() => toggle(b)}>{b.active ? 'Deactivate' : 'Reactivate'}</button>
                       </div>

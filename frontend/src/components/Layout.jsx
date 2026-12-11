@@ -4,16 +4,16 @@ import { useAuth } from '../auth'
 import { PendingReportBanner } from './Executor'
 import { ConfirmDialog, TopProgress } from './ui'
 import NavIcon from './NavIcon'
+import { ChatProvider } from '../pages/Assistant'
 
 // Sidebar sections: [heading, [[path, label, icon], …]]. A null heading has no label.
 const OWNER_NAV = [
   [null, [['/dashboard', 'Dashboard', 'dashboard'], ['/entries', 'Entry', 'entries']]],
-  ['Legacy', [['/beneficiaries', 'Beneficiaries', 'people'], ['/policy', 'Legacy policy', 'policy'],
-    ['/assistant', 'AI assistant', 'assistant']]],
+  ['Legacy', [['/beneficiaries', 'Beneficiaries', 'people'], ['/policy', 'Legacy policy', 'policy']]],
   ['Account', [['/settings', 'Settings', 'settings']]],
 ]
 const BENEFICIARY_NAV = [
-  [null, [['/home', 'Home', 'home'], ['/letters', 'Letters', 'letters'], ['/assistant', 'Ask MMK', 'assistant']]],
+  [null, [['/home', 'Home', 'home'], ['/letters', 'Letters', 'letters']]],
   ['Account', [['/settings', 'Settings', 'settings']]],
 ]
 
@@ -34,10 +34,9 @@ export default function Layout() {
   const [confirmOut, setConfirmOut] = useState(false)
   const toggleCompact = () => setCompact((c) => { try { localStorage.setItem('mmk.sidebar', c ? 'full' : 'compact') } catch { /* private mode */ } return !c })
   const signOut = () => { setConfirmOut(false); logout(); navigate('/login') }
-  const opened = user?.owner?.death_triggered
   const nav = user?.role === 'owner'
     ? (user.is_reviewer ? [...OWNER_NAV.slice(0, 2), ['Account', [['/review', 'Review reports', 'access'], ...OWNER_NAV[2][1]]]] : OWNER_NAV)
-    : BENEFICIARY_NAV.map(([h, items]) => [h, items.filter(([to]) => opened || to !== '/assistant')])
+    : BENEFICIARY_NAV
   const sealed = user?.role === 'owner' ? user?.death_triggered_at : user?.owner?.death_triggered
 
   const link = (small) => ([to, label, icon]) => (
@@ -121,7 +120,7 @@ export default function Layout() {
               : 'This diary is sealed.'}
           </div>
         )}
-        <div className="px-3 pb-6 pt-3 sm:px-4 lg:px-5"><Suspense fallback={<TopProgress />}><Outlet /></Suspense></div>
+        <div className="px-3 pb-24 pt-3 sm:px-4 lg:px-5"><ChatProvider><Suspense fallback={<TopProgress />}><Outlet /></Suspense></ChatProvider></div>
       </main>
     </div>
   )

@@ -3,8 +3,10 @@ import { api, fmtDate } from '../api'
 import { DisputePanel, ExecutorPanel } from '../components/Executor'
 import { Alert, Card, Empty, PageHeader, Spinner, useAsync } from '../components/ui'
 import NavIcon from '../components/NavIcon'
+import { useChat } from './Assistant'
 
 export default function BeneficiaryHome() {
+  const chat = useChat()
   const o = useAsync(() => api('/api/beneficiary/overview'))
   const letters = useAsync(() => api('/api/letters'))
   if (o.loading) return <Spinner variant="page" label="Loading" />
@@ -44,7 +46,7 @@ export default function BeneficiaryHome() {
           <p className="text-sm font-medium text-ink-500">Shared with you</p>
           <p className="mt-2 text-5xl font-semibold">{d.shared_entries}</p>
           <p className="text-sm text-ink-400">entr{d.shared_entries === 1 ? 'y' : 'ies'}</p>
-          <Link to="/assistant" className="btn-primary mt-6"><NavIcon name="assistant" size={16} />Ask about {first}</Link>
+          <button type="button" className="btn-primary mt-6" onClick={() => chat.open()}><NavIcon name="assistant" size={16} />Ask about {first}</button>
         </Card>
         <Card>
           <p className="text-sm font-medium text-ink-500">Letters for you</p>

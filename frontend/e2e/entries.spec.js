@@ -68,12 +68,12 @@ test('search highlights the words and year headings stay in view', async ({ page
   await expect(page.locator('mark').first()).toBeVisible()
   await page.getByLabel('Clear search').click()
   await page.getByRole('tab', { name: /^Diary/ }).click()
-  const first = page.locator('li.sticky').first()
+  await expect(page.locator('li.sticky').first()).toBeVisible()
   await page.mouse.wheel(0, 600)
-  await page.waitForTimeout(300)
-  const box = await first.boundingBox()
   const bar = await page.locator('form[role=search]').boundingBox()
-  expect(box.y).toBeGreaterThan(bar.y)   // a year heading is pinned under the toolbar, not scrolled away
+  // Some year heading stays pinned under the toolbar after scrolling, instead of scrolling away.
+  await expect.poll(async () => page.locator('li.sticky').evaluateAll((els, top) =>
+    els.some((el) => { const r = el.getBoundingClientRect(); return r.top >= top && r.top < top + 160 }), bar.y)).toBe(true)
 })
 
 test('search has one clear button, and Esc clears too', async ({ page }) => {
