@@ -197,6 +197,11 @@ class AccessEngine:
             decisions.setdefault(int(e.id), Decision(int(e.id), "none", "default_deny"))
         return decisions
 
+    def decide(self, handle: str, entry_id: int, today: date) -> Decision:
+        """One entry for one beneficiary, from the rules. Asks the same question as decide_all, so a repeat
+        within a request is answered from the Prolog cache; an unknown entry is denied."""
+        return self.decide_all(handle, today).get(int(entry_id), Decision(int(entry_id), "none", "no_such_entry"))
+
     def matrix(self, today: date) -> dict[str, dict[int, Decision]]:
         out = _run(self._facts, f"decide_matrix({pl_date(today)})")
         result: dict[str, dict[int, Decision]] = {}

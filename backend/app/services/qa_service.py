@@ -75,7 +75,8 @@ def letters_for(vault, protocol, decisions: dict, handle: str, today: date, owne
 def build_context(db: Session, owner: User, handle: str, today: date,
                   assume_death: bool = False) -> tuple[AuthorizedContext, LeakGuard]:
     # 1. Access decisions are made by Prolog before any content is touched.
-    decisions = engine_for(db, owner, assume_death).decide_all(handle, today)
+    engine = engine_for(db, owner, assume_death)
+    decisions = engine.decide_all(handle, today)
     vault = load_vault(db, owner)
     if not assume_death:  # real beneficiary questions: release nothing from a tampered vault
         ensure_intact(db, owner, vault)
@@ -88,6 +89,8 @@ def build_context(db: Session, owner: User, handle: str, today: date,
     # 2. Build authorised views; 3. fingerprint everything that is NOT authorised for the leak guard.
     ctx = AuthorizedContext.build(handle, vault.entries, decisions, names, letters)
     ctx.owner_name = first_name_of(owner)
+    # check_access (and get_entry, which calls it) asks the rules again at the moment the model asks.
+    ctx.decide = lambda entry_id: engine.decide(handle, entry_id, today)
     released = {lt["entry_id"] for lt in letters if lt["status"] == "released"}
     allowed_text, forbidden_text = [lt["title"] for lt in letters], []
     for e in vault.entries:

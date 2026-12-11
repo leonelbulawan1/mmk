@@ -21,13 +21,74 @@ import json
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ..domain.entries import Entry, level_rank
 from ..errors import AccessDenied
 from ..prolog.engine import Decision
 
-NOT_AVAILABLE = {"available": False, "message": "This entry is not available."}
+# ---- typed inputs and outputs ------------------------------------------------------------
+# What the model may see about access. Prolog's levels map onto it: verbatim -> full, none -> denied.
+Access = Literal["existence", "summary", "full", "denied"]
+_PUBLIC = {"none": "denied", "existence": "existence", "summary": "summary", "verbatim": "full"}
+_INTERNAL = {v: k for k, v in _PUBLIC.items()}
+
+
+def public_access(level: str) -> Access:
+    return _PUBLIC.get(level, "denied")  # anything unknown fails closed
+
+
+class _In(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # an unexpected argument is an invalid call, not ignored
+
+
+class SearchEntriesInput(_In):
+    query: str = Field("", max_length=500)
+    from_date: date | None = None
+    to_date: date | None = None
+
+
+class SearchHit(BaseModel):
+    entry_id: int
+    date: str
+    access: Access
+
+
+class SearchEntriesOutput(BaseModel):
+    results: list[SearchHit]
+    count: int
+
+
+class CheckAccessInput(_In):
+    entry_id: int
+
+
+class CheckAccessOutput(BaseModel):
+    entry_id: int
+    access: Access
+
+
+class GetEntryInput(_In):
+    entry_id: int
+
+
+class GetEntryOutput(BaseModel):
+    available: bool
+    entry_id: int | None = None
+    date: str | None = None
+    kind: str | None = None
+    access: Access
+    title: str | None = None
+    text: str | None = None
+    summary: str | None = None
+    topics: list[str] | None = None
+    message: str | None = None
+
+
+REFUSED = GetEntryOutput(available=False, access="denied", message="This entry is not available.")
+NOT_AVAILABLE = REFUSED.model_dump(exclude_none=True)
 
 TOOL_SPECS: list[dict[str, Any]] = [
     {
@@ -46,7 +107,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "check_access",
-        "description": "Return the access level (none, existence, summary, verbatim) for an entry id.",
+        "description": ("Ask the Prolog access rules what this person may see of an entry: existence (only that it "
+                        "exists and its date), summary, full (the text may be quoted) or denied. A missing entry "
+                        "is also denied."),
         "input_schema": {"type": "object", "properties": {"entry_id": {"type": "integer"}}, "required": ["entry_id"]},
     },
     {
@@ -65,8 +128,9 @@ TOOL_SPECS: list[dict[str, Any]] = [
     },
     {
         "name": "get_entry",
-        "description": ("Retrieve an entry at the level this person is authorised for. Existence level returns only "
-                        "the date; summary returns a short summary; verbatim returns the text."),
+        "description": ("Retrieve an entry so it can be cited, at the level check_access allows: existence returns "
+                        "only the date; summary a short summary and topics; full the title and text. A denied entry "
+                        "is refused with available=false."),
         "input_schema": {"type": "object", "properties": {"entry_id": {"type": "integer"}}, "required": ["entry_id"]},
     },
 ]
@@ -106,6 +170,9 @@ class AuthorizedContext:
     retrieved: dict[int, dict[str, Any]] = field(default_factory=dict)  # what get_entry actually returned
     owner_name: str = ""  # the owner's first name, so answers can say "Elena wrote..." instead of "the owner"
     trace: list[dict[str, Any]] = field(default_factory=list)
+    # Asks the Prolog rules for one entry (set by qa_service). None only in unit tests that build views by hand;
+    # then the level the views were built at is used.
+    decide: Callable[[int], Decision] | None = field(default=None, repr=False)
 
     @classmethod
     def build(cls, handle: str, entries: Iterable[Entry], decisions: dict[int, Decision],
@@ -135,14 +202,19 @@ class AuthorizedContext:
         return bool(self.views) or bool(self.letters)
 
     # ---- tool implementations ------------------------------------------------------------
-    def search_entries(self, query: str, from_date: str | None = None, to_date: str | None = None) -> dict:
-        terms = _terms(query or "")
-        date_terms = set(re.findall(r"\b(\d{4}(?:-\d{2}){0,2})\b", query or ""))
+    # Each tool takes its typed input and returns its typed output; ``call`` is the only door for the model.
+    def search_entries(self, query: str = "", from_date: str | date | None = None,
+                       to_date: str | date | None = None) -> dict:
         try:
-            lo = date.fromisoformat(from_date) if from_date else None
-            hi = date.fromisoformat(to_date) if to_date else None
-        except ValueError:
+            args = SearchEntriesInput(query=query or "", from_date=from_date or None, to_date=to_date or None)
+        except ValidationError:
             return {"error": "Dates must be YYYY-MM-DD."}
+        return self._search(args).model_dump()
+
+    def _search(self, args: SearchEntriesInput) -> SearchEntriesOutput:
+        terms = _terms(args.query)
+        date_terms = set(re.findall(r"\b(\d{4}(?:-\d{2}){0,2})\b", args.query))
+        lo, hi = args.from_date, args.to_date
         scored = []
         for eid, v in self.views.items():
             d = date.fromisoformat(v["date"])
@@ -156,12 +228,38 @@ class AuthorizedContext:
             if score > 0 or (not terms and not date_terms):
                 scored.append((score, v["date"], eid, v["access"]))
         scored.sort(key=lambda x: (-x[0], x[1]))
-        results = [{"entry_id": eid, "date": dt, "access": acc} for _, dt, eid, acc in scored[:8]]
-        return {"results": results, "count": len(results)}
+        hits = [SearchHit(entry_id=eid, date=dt, access=public_access(acc)) for _, dt, eid, acc in scored[:8]]
+        return SearchEntriesOutput(results=hits, count=len(hits))
 
     def check_access(self, entry_id: int) -> dict:
-        v = self.views.get(_as_int(entry_id))
-        return {"entry_id": entry_id, "access": v["access"] if v else "none"}
+        return self._check(CheckAccessInput(entry_id=_as_int(entry_id))).model_dump()
+
+    def _check(self, args: CheckAccessInput) -> CheckAccessOutput:
+        """Asks the Prolog rules now (not a stored answer). The result is capped by what was prepared for this
+        person, so a letter to someone else, or anything the views do not hold, is denied."""
+        eid = args.entry_id
+        held = self._held(eid)
+        if self.decide is not None:
+            try:
+                level = self.decide(eid).level
+            except Exception:  # the engine failed: fail closed
+                level = "none"
+        else:
+            level = held["access"] if held else "none"
+        if held is None or level_rank(level) < 1:
+            return CheckAccessOutput(entry_id=eid, access="denied")
+        level = min(level, held["access"], key=level_rank)
+        return CheckAccessOutput(entry_id=eid, access=public_access(level))
+
+    def _held(self, eid: int) -> dict[str, Any] | None:
+        """The pre-filtered view of an entry, or of one of the asker's released letters."""
+        if eid in self.views:
+            return self.views[eid]
+        letter = next((lt for lt in self.letters if lt["entry_id"] == eid and lt["status"] == "released"), None)
+        if letter:
+            return {"entry_id": eid, "date": letter["date"], "kind": "letter", "access": "verbatim",
+                    "title": letter["title"], "text": letter["text"]}
+        return None
 
     def _view(self, entry_id) -> tuple[int, dict[str, Any]]:
         eid = _as_int(entry_id)
@@ -171,12 +269,20 @@ class AuthorizedContext:
         return eid, v
 
     def get_entry(self, entry_id: int) -> dict:
-        try:
-            eid, v = self._view(entry_id)
-        except AccessDenied:
-            return dict(NOT_AVAILABLE)  # safe action: identical to an entry that does not exist
-        self.retrieved[eid] = v
-        return dict(v)
+        return self._get(GetEntryInput(entry_id=_as_int(entry_id))).model_dump(exclude_none=True)
+
+    def _get(self, args: GetEntryInput) -> GetEntryOutput:
+        """Checks access with the Prolog rules first and refuses a denied entry. A refusal looks exactly like
+        an entry that does not exist, so nothing is confirmed."""
+        access = self._check(CheckAccessInput(entry_id=args.entry_id)).access
+        held = self._held(args.entry_id)
+        if access == "denied" or held is None:
+            return REFUSED
+        view = _at_level(held, _INTERNAL[access])
+        self.retrieved[args.entry_id] = view
+        return GetEntryOutput(available=True, entry_id=args.entry_id, date=view["date"], kind=view.get("kind"),
+                              access=access, title=view.get("title"), text=view.get("text"),
+                              summary=view.get("summary"), topics=view.get("topics"))
 
     def entries_about_me(self) -> dict:
         if self.about_me is None:  # AmbiguousName: never guess who is meant
@@ -193,41 +299,57 @@ class AuthorizedContext:
         return {"letters": out, "count": len(out)}
 
     def snapshot(self, max_chars: int = 60_000) -> dict | None:
-        """Everything this person may see, at its authorised level, in one block - or None when it is too
-        large (then the model searches with the tools instead). Only the pre-filtered views are used, so
-        nothing beyond the tools' own results is ever included. Entries whose content is included count
-        as retrieved, so they can be cited."""
-        entries = sorted(self.views.values(), key=lambda v: v["date"])
-        data = {"owner_name": self.owner_name or None, "entries": entries, "letters": self.letters,
+        """Everything this person may see, in one block, or None when it is too large (then the model
+        searches with the tools instead). It is assembled only by calling the tools themselves (get_entry for
+        each entry, my_letters, entries_about_me), so the same Prolog checks and refusals apply; there is no
+        other way from the model to the diary."""
+        ids = sorted(self.views, key=lambda i: self.views[i]["date"])
+        before = dict(self.retrieved)
+        entries = [r for r in (self.get_entry(i) for i in ids) if r.get("available")]
+        about = self.entries_about_me()
+        data = {"owner_name": self.owner_name or None, "entries": entries, "letters": self.my_letters()["letters"],
                 "entries_mentioning_me": None if self.about_me is None else
-                {"count": len(self.about_me), "dates": [m["date"] for m in self.about_me]}}
+                {"count": about["count"], "dates": about["dates"]}}
         if len(json.dumps(data, ensure_ascii=False)) > max_chars:
+            self.retrieved = before  # nothing was sent, so nothing may be cited from it
             return None
-        for v in entries:
-            if v.get("access") in ("summary", "verbatim"):
-                self.retrieved[int(v["entry_id"])] = v
-        for letter in self.letters:
-            if letter["status"] == "released":
-                self.retrieved[letter["entry_id"]] = {**letter, "access": "verbatim"}
-        self.trace.append({"tool": "snapshot", "args": {"entries": len(entries), "letters": len(self.letters)}})
+        # Only entries whose content was sent can back a citation.
+        self.retrieved = {k: v for k, v in self.retrieved.items() if v.get("access") in ("summary", "verbatim")}
+        self.trace.append({"tool": "snapshot", "args": {"get_entry": len(ids), "my_letters": len(self.letters)}})
         return data
 
     def call(self, name: str, args: dict) -> dict:
-        fn = {"search_entries": self.search_entries, "check_access": self.check_access,
-              "get_entry": self.get_entry, "entries_about_me": self.entries_about_me,
-              "my_letters": self.my_letters}.get(name)
-        if fn is None:
-            result = {"error": f"Unknown tool {name}"}
-        else:
-            try:
-                result = fn(**(args or {}))
-            except AccessDenied:
-                # Safe action: identical to an entry that does not exist, so nothing is confirmed.
-                result = dict(NOT_AVAILABLE)
-            except TypeError:
-                result = {"error": "Invalid arguments"}
+        """The only way the model reaches the diary: a named tool, typed input in, typed output back."""
+        typed = {"search_entries": (SearchEntriesInput, lambda a: self._search(a).model_dump()),
+                 "check_access": (CheckAccessInput, lambda a: self._check(a).model_dump()),
+                 "get_entry": (GetEntryInput, lambda a: self._get(a).model_dump(exclude_none=True))}
+        plain = {"entries_about_me": self.entries_about_me, "my_letters": self.my_letters}
+        try:
+            if name in typed:
+                model, run = typed[name]
+                result = run(model.model_validate(args or {}))
+            elif name in plain:
+                if args:
+                    raise TypeError("takes no arguments")
+                result = plain[name]()
+            else:
+                result = {"error": f"Unknown tool {name}"}
+        except AccessDenied:
+            # Safe action: identical to an entry that does not exist, so nothing is confirmed.
+            result = dict(NOT_AVAILABLE)
+        except (ValidationError, TypeError):
+            result = {"error": "Invalid arguments"}
         self.trace.append({"tool": name, "args": args})
         return result
+
+
+def _at_level(view: dict[str, Any], level: str) -> dict[str, Any]:
+    """A view cut down to a lower level (used if the rules now allow less than the view was built at)."""
+    keep = {"existence": ("entry_id", "date", "kind", "access"),
+            "summary": ("entry_id", "date", "kind", "access", "summary", "topics")}.get(level)
+    out = dict(view) if keep is None else {k: view[k] for k in keep if k in view}
+    out["access"] = level
+    return out
 
 
 def _as_int(v) -> int:

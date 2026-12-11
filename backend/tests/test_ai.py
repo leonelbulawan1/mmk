@@ -120,8 +120,8 @@ def test_no_unauthorised_content_reaches_the_model(db, policy, handle):
 def test_existence_level_reveals_date_only(db, policy):
     ctx, _ = qa_service.build_context(db, policy["owner"], "carla", TODAY, assume_death=True)
     view = ctx.get_entry(policy["entries"]["money"].id)
-    assert view == {"entry_id": policy["entries"]["money"].id, "date": "2020-01-15", "kind": "text",
-                    "access": "existence"}
+    assert view == {"available": True, "entry_id": policy["entries"]["money"].id, "date": "2020-01-15",
+                    "kind": "text", "access": "existence"}
     # Content search never matches existence-only entries.
     assert ctx.search_entries("loan savings bank")["results"] == []
 
@@ -131,7 +131,7 @@ def test_denied_and_missing_entries_are_indistinguishable(db, policy):
     denied = ctx.get_entry(policy["entries"]["health"].id)
     missing = ctx.get_entry(99999)
     assert denied == missing and denied["available"] is False
-    assert ctx.check_access(policy["entries"]["health"].id)["access"] == ctx.check_access(99999)["access"] == "none"
+    assert ctx.check_access(policy["entries"]["health"].id)["access"] == ctx.check_access(99999)["access"] == "denied"
 
 
 def test_letters_reach_only_their_recipient_through_the_assistant(db, policy):

@@ -33,15 +33,37 @@ All three implement the same interface, `LLMProvider.complete(system, messages, 
 
 ## 2. The tools
 
-The model never reads the vault. It can only call these five functions (`backend/app/ai/tools.py`), and each one works on `AuthorizedContext`: views of the entries, already cut down to the level Prolog allowed, built **before** the model is called.
+The model never reads the vault. It can only call these functions (`backend/app/ai/tools.py`). They work on `AuthorizedContext`: views of the entries, already cut down to the level Prolog allowed, built **before** the model is called. `AuthorizedContext.call(name, args)` is the only door: the assistant loop sends every tool call the model makes through it, and nothing else.
+
+### The three core tools
+
+Each has a typed input and a typed output (Pydantic models in `tools.py`). Arguments are validated before the tool runs; a wrong type, a missing argument or an *extra* argument returns `{"error": "Invalid arguments"}` and nothing else. Access is reported in one vocabulary: **`existence`**, **`summary`**, **`full`** or **`denied`** (Prolog's `verbatim` is shown to the model as `full`, and `none` as `denied`).
+
+| Tool | Input | Output | Never returns |
+|---|---|---|---|
+| `search_entries` | `SearchEntriesInput`: `query` (text, up to 500 characters), `from_date?`, `to_date?` (`YYYY-MM-DD`) | `SearchEntriesOutput`: `results` (up to 8 × `{entry_id, date, access}`), `count` | Any content. Only text the asker may see is searchable, so an existence-only or denied entry can never match a word inside it |
+| `check_access` | `CheckAccessInput`: `entry_id` (integer) | `CheckAccessOutput`: `{entry_id, access}` with `access` = `existence` / `summary` / `full` / `denied` | Why. A missing entry and a denied one both answer `denied` |
+| `get_entry` | `GetEntryInput`: `entry_id` (integer) | `GetEntryOutput`: `available`, `entry_id`, `date`, `kind`, `access`, and by level: `summary` + `topics` (summary), `title` + `text` (full) | Anything above the level. A refused entry returns exactly `{"available": false, "access": "denied", "message": "This entry is not available."}`, the same as an id that does not exist |
+
+**`check_access` asks the Prolog rules at the moment it is called.** `qa_service.build_context` gives the context a `decide` function that runs the rules (`AccessEngine.decide`, the same `decision/5` predicate in `access_rules.pl` that built the views; a repeat inside one request is answered from the Prolog cache). The answer is then capped by what was prepared for this person, so a letter to someone else is `denied` even if the rules would let its recipient read it. If the engine fails, the answer is `denied`.
+
+**`get_entry` calls `check_access` first** and refuses anything `denied`. If the rules now allow less than the view was built at, the entry is cut down to the lower level before it is returned. Only entries returned at `summary` or `full` can be cited (`AuthorizedContext.retrieved`).
+
+### Two helper tools
 
 | Tool | What it returns | Never returns |
 |---|---|---|
-| `search_entries(query, from_date?, to_date?)` | Matching entry ids, dates and access levels. Only content the asker may see is searchable | Any content |
-| `check_access(entry_id)` | `none`, `existence`, `summary` or `verbatim` | Why |
-| `get_entry(entry_id)` | The entry at its permitted level: date only, summary + topics, or full text | Anything above the level; a hidden entry looks exactly like a missing one (`AccessDenied` → "not available") |
 | `entries_about_me()` | How many of the asker's permitted entries mention them, and their dates | Content; nothing at all if the asker's name is ambiguous (`AmbiguousName`) |
 | `my_letters()` | The asker's own letters: full text when released, otherwise the title and the opening date | Anyone else's letters; the text of an unreleased letter |
+
+### No path around the tools
+
+| What could go around them | Why it cannot |
+|---|---|
+| The AI code opening the database | Nothing in `backend/app/ai/` imports the database, the models, the services or a database driver (checked by a test that reads the imports) |
+| Full entries left in memory | `AuthorizedContext` holds only the filtered views; the full `Entry` objects are dropped once the views are built (checked by a test that walks every field) |
+| The model naming another function | Only the five names above run; anything else returns `Unknown tool` |
+| The one-block summary sent to Gemini, Claude or OpenAI models (`snapshot`) | It is assembled by calling `get_entry` for each entry, `my_letters` and `entries_about_me`, so the same checks and refusals apply. If it would be too large, it is not sent and the model uses the tools one call at a time |
 
 ## 3. The instructions
 
@@ -50,7 +72,7 @@ The model never reads the vault. It can only call these five functions (`backend
 1. Answer only from what the tools return; never guess or use outside knowledge.
 2. Search first, then read the entries you rely on.
 3. Cite every factual statement with the entry date, like `[2019-05-14]`.
-4. Respect access levels: existence = only that it exists; summary = only the summary; verbatim = may quote.
+4. Respect access levels: existence = only that it exists; summary = only the summary; full = may quote; denied = does not exist for you.
 5. If nothing relevant comes back, give the neutral reply and do not hint at hidden entries or mention policies.
 6. "Did he write about me?": give only the number of entries and their dates.
 7. Letters: quote a released letter in full; for an unreleased one, say so and give its opening date.
@@ -74,6 +96,7 @@ The model never reads the vault. It can only call these five functions (`backend
 
 | Test file | What it proves |
 |---|---|
+| `tests/test_ai_tools.py` | The three core tools: each spec matches its typed input; outputs have their declared types; bad or extra arguments are refused; `check_access` returns existence, summary, full and denied and asks the rules on every call; the rules have the last word (less access, no access, engine failure); `get_entry` refuses denied, missing and other people's letters identically; no import path from `app/ai` to the database; no full entry in the context; a model calling made-up tools gets nothing; the one-block summary is built from `get_entry` |
 | `tests/test_ai.py` | Tools, citations, existence/summary limits, an adversarial "greedy" model that tries to fetch every id, the leak guard, letters reaching only their recipient |
 | `tests/test_handout_scenarios.py` | The handout's Maria table, end to end, including that hidden text never reaches the model |
 | `tests/test_typed_exceptions.py` | `AccessDenied`, `TamperDetected` and `PolicySyntaxError` lead to the safe action |
