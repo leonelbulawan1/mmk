@@ -19,7 +19,7 @@ const CHEATSHEET = [
 // Rule kinds in plain words, each with its own colour.
 const RULE_TAG = {
   grant: ['Allow', 'bg-sage-100 text-sage-600'], denial: ['Deny', 'bg-rose-100 text-rose-600'],
-  group: ['Group', 'bg-cream-200 text-ink-600'], letterrelease: ['Letters', 'bg-[#FBF0D9] text-bark-600'],
+  group: ['Group', 'bg-cream-200 text-ink-600'], letterrelease: ['Letters', 'bg-[#2A2F24] text-bark-600'],
 }
 function RuleTag({ type }) {
   const [label, cls] = RULE_TAG[type] || [type, 'bg-cream-200 text-ink-600']
@@ -109,7 +109,7 @@ export default function PolicyEditor() {
       <div role="tablist" aria-label="Legacy policy" className="mb-4 inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
         {[['policy', 'Policy'], ['access', 'Access']].map(([v, label]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-            className={`rounded-md px-4 text-sm font-medium transition-colors ${view === v ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+            className={`rounded-md px-4 text-sm font-medium transition-colors ${view === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
         ))}
       </div>
       {view === 'access' ? <AccessPermissions embedded /> : <>
@@ -143,14 +143,14 @@ export default function PolicyEditor() {
             <div role="tablist" className="mb-4 flex rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm">
               {[['rules', 'Rules'], ['prolog', 'Prolog'], ['help', 'Syntax'], ['history', 'History']].map(([k, l]) => (
                 <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); if (k === 'help' && !grammar) api('/api/policy/grammar').then((g) => setGrammar(g.ebnf)) }}
-                  className={`flex-1 rounded-lg px-2 py-1.5 font-medium transition ${tab === k ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200'}`}>{l}</button>
+                  className={`flex-1 rounded-lg px-2 py-1.5 font-medium transition ${tab === k ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200'}`}>{l}</button>
               ))}
             </div>
             {tab === 'rules' && (result?.rules?.length ? (
               <ol className="space-y-2.5 text-sm">{result.rules.map((r, i) => (
                 <li key={i} className="flex gap-3"><span className="w-8 shrink-0 pt-0.5 font-mono text-xs text-ink-400">L{r.line}</span><span><RuleTag type={r.type} /> {r.text}</span></li>
               ))}</ol>) : <p className="text-sm text-ink-400">No rules. Everything is private.</p>)}
-            {tab === 'prolog' && <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink-800 p-4 text-xs text-cream-100">{(result?.prolog || []).join('\n') || '% no facts'}</pre>}
+            {tab === 'prolog' && <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink-800 p-4 text-xs text-ink-600">{(result?.prolog || []).join('\n') || '% no facts'}</pre>}
             {tab === 'help' && (
               <div className="space-y-3 text-sm">
                 <p className="flex flex-wrap items-center gap-1.5">Handles: {policy.data.handles.length ? policy.data.handles.map((h) => <Tag key={h} tone="ink">{h}</Tag>) : <Link className="underline" to="/beneficiaries">add beneficiaries</Link>}</p>

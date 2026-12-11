@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { AccessDenied } from './components/AccessState'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth'
 import Layout from './components/Layout'
@@ -18,13 +19,14 @@ const Assistant = lazy(() => import('./pages/Assistant'))
 const Settings = lazy(() => import('./pages/Settings'))
 const BeneficiaryHome = lazy(() => import('./pages/BeneficiaryHome'))
 const Letters = lazy(() => import('./pages/Letters'))
+const LetterView = lazy(() => import('./pages/LetterView'))
 const Review = lazy(() => import('./pages/Review'))
 
 function Guard({ role, children }) {
   const { user, loading } = useAuth()
   if (loading) return <Splash />
   if (!user) return <Navigate to="/login" replace />
-  if (role && user.role !== role) return <Navigate to={user.role === 'owner' ? '/dashboard' : '/home'} replace />
+  if (role && user.role !== role) return <AccessDenied />  // the prototype's Access Denied state
   return children
 }
 
@@ -81,6 +83,7 @@ export default function App() {
       <Route element={<Guard role="beneficiary"><Layout /></Guard>}>
         <Route path="/home" element={<BeneficiaryHome />} />
         <Route path="/letters" element={<Letters />} />
+        <Route path="/letters/:id" element={<LetterView />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

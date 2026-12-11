@@ -102,6 +102,14 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
 export const fmtDate = (iso) =>
   iso ? new Date(iso.length === 10 ? iso + 'T00:00:00' : iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : ''
 
+// "08:00" -> "8:00 AM"; a letter's date with its time, if it has one (the app's time zone, Manila).
+export const fmtTime = (hhmm) => {
+  if (!hhmm) return ''
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+export const fmtWhen = (iso, hhmm) => (hhmm ? `${fmtDate(iso)} · ${fmtTime(hhmm)}` : fmtDate(iso))
+
 export const today = () => {
   const d = new Date()
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)

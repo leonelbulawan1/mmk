@@ -108,6 +108,42 @@ def letters(user: User = Depends(require_beneficiary), db: Session = Depends(get
     return sorted(released, key=lambda r: r["date"])
 
 
+def _my_letters(db: Session, user: User) -> list[dict]:
+    """This beneficiary's letters as the rules decide them today: released (with text) or sealed
+    (title and opening date and time only). Other people's letters never appear."""
+    owner = db.get(User, user.owner_id)
+    try:
+        decisions = policy_service.decisions_for(db, owner, user.handle, today())
+    except PrologError:
+        raise HTTPException(503, "The access engine is unavailable, so nothing can be shared right now.")
+    vault = vault_service.load_vault(db, owner)
+    ensure_intact(db, owner, vault, user)
+    return qa_service.letters_for(vault, policy_service.current_protocol(db, owner), decisions, user.handle, today(),
+                                  bool(owner.death_triggered_at))
+
+
+@router.get("/letters/upcoming")
+def upcoming_letters(user: User = Depends(require_beneficiary), db: Session = Depends(get_db)):
+    """Letters for this person that have not opened yet: title and when they open, never their text."""
+    out = [{k: x.get(k) for k in ("entry_id", "title", "opens_on", "opens_time")}
+           for x in _my_letters(db, user) if x["status"] == "sealed"]
+    return sorted(out, key=lambda x: (x["opens_on"] or "9999", x["opens_time"] or ""))
+
+
+@router.get("/letters/{entry_id}")
+def one_letter(entry_id: int, user: User = Depends(require_beneficiary), db: Session = Depends(get_db)):
+    """One of this person's letters. Not open yet: 423 with when it opens (Release Date Not Reached).
+    Anything else (someone else's letter, a diary entry, no such id) is simply not found."""
+    mine = next((x for x in _my_letters(db, user) if x["entry_id"] == entry_id), None)
+    if mine is None:
+        raise HTTPException(404, "This letter is not available.")
+    if mine["status"] != "released":
+        raise HTTPException(423, {"message": "This letter isn't available yet.", "opens_on": mine.get("opens_on"),
+                                  "opens_time": mine.get("opens_time")})
+    audit.record(db, user.owner_id, user, "letters.view", {"released": [entry_id]})
+    return {"entry_id": entry_id, "date": mine["date"], "title": mine["title"], "text": mine["text"]}
+
+
 @router.get("/beneficiary/overview")
 def overview(user: User = Depends(require_beneficiary), db: Session = Depends(get_db)):
     owner = db.get(User, user.owner_id)

@@ -71,7 +71,7 @@ export default function VaultIntegrity({ embedded = false }) {
       ) : (
         <>
           <div className={`mb-6 flex items-start gap-4 rounded-2xl border px-6 py-5 ${v.data.ok ? 'border-sage-600/20 bg-sage-100 text-sage-600' : 'border-rose-600/20 bg-rose-100 text-rose-600'}`}>
-            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/60"><NavIcon name={v.data.ok ? 'access' : 'close'} size={20} /></span>
+            <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream-200"><NavIcon name={v.data.ok ? 'access' : 'close'} size={20} /></span>
             <div>
             <p className="text-xl font-semibold">{v.data.ok ? 'Verified: every record matches its hash' : 'Verification failed'}</p>
             <p className="text-sm">{v.data.ok
@@ -93,8 +93,8 @@ export default function VaultIntegrity({ embedded = false }) {
         title={<div role="tablist" className="inline-flex rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium">
           {[['chain', 'Record chain', v.data?.records?.length], ['audit', 'Audit log', audit.data?.length]].map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
-              className={`rounded-lg px-3 py-1.5 transition ${view === k ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200'}`}>
-              {l}{n != null && <span className={`ml-1.5 text-xs ${view === k ? 'text-cream-200' : 'text-ink-400'}`}>{n}</span>}
+              className={`rounded-lg px-3 py-1.5 transition ${view === k ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200'}`}>
+              {l}{n != null && <span className={`ml-1.5 text-xs ${view === k ? 'text-moss-600' : 'text-ink-400'}`}>{n}</span>}
             </button>
           ))}
         </div>}>

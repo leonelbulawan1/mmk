@@ -37,7 +37,7 @@ export default function Activate() {
   }
 
   return (
-    <AuthShell title="Activate your account"
+    <AuthShell tagline="/home" title="Activate your account"
       footer={<>Already activated? <Link className="whitespace-nowrap font-medium text-bark-500 hover:underline" to="/login">Sign in</Link></>}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <ErrorSlot error={error} />

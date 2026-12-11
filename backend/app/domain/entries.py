@@ -8,6 +8,8 @@ appended as :class:`Revision` objects.
 """
 from __future__ import annotations
 
+import re
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -151,7 +153,8 @@ class LetterEntry(Entry):
     """A letter addressed to one beneficiary, released on a date and/or after death."""
 
     def __init__(self, *, recipient_handle: str, release_on: date | None, release_on_death: bool,
-                 deliver_while_alive: bool = False, release_days_after_death: int | None = None, **kw):
+                 deliver_while_alive: bool = False, release_days_after_death: int | None = None,
+                 release_time: str | None = None, **kw):
         if release_on is None and not release_on_death:
             raise ValueError("A letter needs a release date or release-on-death")
         if deliver_while_alive and (release_on is None or release_on_death):
@@ -159,6 +162,13 @@ class LetterEntry(Entry):
         super().__init__(**kw)
         self._recipient_handle = recipient_handle
         self._release_on = release_on
+        # "HH:MM" in the app's time zone; only with a date. None means from the start of that day.
+        if release_time is not None:
+            if release_on is None:
+                raise ValueError("A release time needs a release date")
+            if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", release_time):
+                raise ValueError("Release time must be HH:MM")
+        self._release_time = release_time
         self._release_on_death = release_on_death
         self._deliver_while_alive = bool(deliver_while_alive)
         if release_days_after_death is not None and (not release_on_death or not 1 <= release_days_after_death <= 36500):
@@ -171,6 +181,15 @@ class LetterEntry(Entry):
     # The owner's own explicit release: the letter opens on its date even while the owner is alive.
     deliver_while_alive = property(lambda self: self._deliver_while_alive)
     release_days_after_death = property(lambda self: self._release_days_after_death)
+    release_time = property(lambda self: self._release_time)
+
+    def opens_by(self, now) -> bool:
+        """Has the letter's own date (and time, if set) arrived at ``now`` (a local datetime)?"""
+        if self._release_on is None:
+            return False
+        if self._release_on != now.date():
+            return self._release_on < now.date()
+        return not self._release_time or now.strftime("%H:%M") >= self._release_time
 
     @property
     def kind(self) -> str:
@@ -187,6 +206,8 @@ class LetterEntry(Entry):
             payload["deliver_while_alive"] = True
         if self._release_days_after_death:
             payload["release_days_after_death"] = self._release_days_after_death
+        if self._release_time:  # likewise only when set
+            payload["release_time"] = self._release_time
         return payload
 
     def render(self, level: str) -> dict[str, Any] | None:

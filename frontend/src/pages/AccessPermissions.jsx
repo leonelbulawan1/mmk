@@ -92,7 +92,7 @@ export default function AccessPermissions({ embedded = false }) {
         <div role="tablist" aria-label="Show" className="inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
           {TABS.map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
-              className={`rounded-md px-3 text-sm font-medium transition-colors ${tab === v ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`rounded-md px-3 text-sm font-medium transition-colors ${tab === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
           ))}
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export default function AccessPermissions({ embedded = false }) {
                             <span className="block whitespace-nowrap font-medium text-ink-700">{b.display_name}</span>
                             <span className="flex flex-wrap items-center gap-1 text-xs text-ink-400">
                               {b.relationship && <span>{b.relationship}</span>}
-                              {b.executor && <span className="rounded-full bg-ink-700 px-1.5 text-[10px] font-medium uppercase tracking-wide text-cream-50">Executor</span>}
+                              {b.executor && <span className="rounded-full bg-moss-200 px-1.5 text-[10px] font-medium uppercase tracking-wide text-moss-900">Executor</span>}
                             </span>
                           </span>
                         </span>

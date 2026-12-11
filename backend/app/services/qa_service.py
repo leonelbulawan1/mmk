@@ -52,23 +52,26 @@ def letters_for(vault, protocol, decisions: dict, handle: str, today: date, owne
             continue
         d = decisions.get(int(e.id))
         base = {"entry_id": int(e.id), "date": e.entry_date.isoformat(), "title": e.title or "Untitled letter"}
+        at = {"opens_time": e.release_time} if getattr(e, "release_time", None) else {}
         if d and d.level == "verbatim":
             out.append({**base, "status": "released", "text": e.current_text})
             continue
         reason = d.reason if d else ""
         dated = e.kind == "letter" and getattr(e, "deliver_while_alive", False)
         if dated and reason == "letter_sealed":  # opens by itself on its date
-            out.append({**base, "status": "sealed", "opens_on": e.release_on.isoformat()})
+            out.append({**base, "status": "sealed", "opens_on": e.release_on.isoformat(), **at})
             continue
         if not rules or not (reason.startswith("pending") or reason == "letter_sealed"):
             continue
-        own = e.release_on if e.release_on and e.release_on > today else None
+        own = e.release_on if e.release_on and (e.release_on > today or (e.release_on == today and at)) else None
         rule_open_now = any((isinstance(r.condition, AfterDate) and r.condition.when <= today)
                             or (isinstance(r.condition, AfterDeath) and owner_dead) for r in rules)
         rule_dates = [r.condition.when for r in rules if isinstance(r.condition, AfterDate) and r.condition.when > today]
         policy_open = None if rule_open_now else (min(rule_dates) if rule_dates else None)
         dates = [x for x in (own, policy_open) if x]
-        out.append({**base, "status": "sealed", "opens_on": max(dates).isoformat() if dates else None})
+        opens = max(dates) if dates else None
+        out.append({**base, "status": "sealed", "opens_on": opens.isoformat() if opens else None,
+                    **(at if opens is not None and opens == own else {})})
     return out
 
 

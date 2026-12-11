@@ -115,11 +115,11 @@ export default function Beneficiaries() {
         ) : (
           <Alert kind="warn" onClose={() => setInvite(null)}>
             Invitation not emailed to <b>{invite.email}</b>. Invite code:
-            <code className="mx-1 rounded bg-white/70 px-2 py-0.5 font-mono text-base">{invite.code}</code>
+            <code className="mx-1 rounded bg-cream-200 px-2 py-0.5 font-mono text-base">{invite.code}</code>
             {invite.link && !WEB && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <span>Link:</span>
-                <code className="max-w-full truncate rounded bg-white/70 px-2 py-0.5 text-xs">{invite.link}</code>
+                <code className="max-w-full truncate rounded bg-cream-200 px-2 py-0.5 text-xs">{invite.link}</code>
                 <button type="button" className="btn-secondary btn-sm"
                   onClick={() => navigator.clipboard?.writeText(invite.link).catch(() => {})}>Copy link</button>
               </div>

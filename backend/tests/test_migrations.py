@@ -26,7 +26,7 @@ def test_a_database_from_before_migrations_is_upgraded(tmp_path):
     cols = {c["name"] for c in inspect(eng).get_columns("users")}
     assert {"first_name", "email_verified_at", "token_version"} <= cols
     with eng.connect() as conn:
-        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0003_date_checks"
+        assert conn.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0004_letter_release_time"
         # accounts from before email verification count as verified
         assert conn.execute(text("SELECT email_verified_at FROM users")).scalar() == "2026-01-01T00:00:00+00:00"
     assert "login_attempts" in inspect(eng).get_table_names()

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { api } from '../api'
+import { api, fmtWhen } from '../api'
 import { useAuth } from '../auth'
 import { fmtDate } from '../api'
 import { Alert, ConfirmDialog, Dialog, Spinner, Tag, useAsync, useToast } from './ui'
@@ -140,11 +140,11 @@ export function LetterModal({ letter, onClose }) {
   const e = full.data || letter
   const d = e.delivery
   const status = d?.status === 'delivered' ? { label: 'Delivered', cls: 'bg-sage-100 text-sage-600' }
-    : d?.after_death || e.release_on_death ? { label: 'Waiting', cls: 'bg-[#FBF0D9] text-bark-600' }
-    : { label: 'Scheduled', cls: 'bg-[#FBF0D9] text-bark-600' }
+    : d?.after_death || e.release_on_death ? { label: 'Waiting', cls: 'bg-[#2A2F24] text-bark-600' }
+    : { label: 'Scheduled', cls: 'bg-[#2A2F24] text-bark-600' }
   const delivery = e.release_on_death
     ? (e.release_days_after_death ? `${e.release_days_after_death} days after your passing` : 'After your passing')
-    : e.release_on ? fmtDate(e.release_on) : ''
+    : e.release_on ? fmtWhen(e.release_on, e.release_time) : ''
   return (
     <Dialog open wide onClose={onClose} eyebrow="Letter" title={entryTitle(e)}
       meta={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span>{day(e.entry_date)}</span>{sameDay(e.created_at, e.entry_date) && <><span aria-hidden>·</span><span>{time(e.created_at)}</span></>}</span>}

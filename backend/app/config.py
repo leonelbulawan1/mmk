@@ -83,6 +83,18 @@ class Settings:
 settings = Settings()
 
 
+def local_now():
+    """The date and time now in the configured timezone (letters may open at a time of day)."""
+    from datetime import datetime, timezone
+
+    try:
+        from zoneinfo import ZoneInfo
+
+        return datetime.now(ZoneInfo(settings.timezone))
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
 def today():
     """Today's date in the configured timezone (used for date-based release)."""
     from datetime import datetime, timezone

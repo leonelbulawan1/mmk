@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { useAuth } from '../auth'
 import { FieldMessage } from './icons'
 import { Icon } from './NavIcon'
 
 // Title of a page: name, one short line about it, and the page's main actions on the right.
 export function PageHeader({ eyebrow, title, subtitle, actions, meta }) {
+  const { user } = useAuth()
   return (
     <header className="relative z-20 mb-4 flex flex-col gap-3 border-b border-cream-300 pb-3 sm:flex-row sm:items-end sm:justify-between fade-in">
       <div className="min-w-0">
+        <p className="eyebrow mb-3">MMK / {user?.role === 'beneficiary' ? 'Beneficiary' : user ? 'Owner' : 'Account'}</p>
         {eyebrow && <div className="mb-1 text-sm text-ink-400">{eyebrow}</div>}
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold leading-tight">{title}</h1>
@@ -62,7 +65,7 @@ export function Alert({ kind = 'error', children, onClose }) {
     error: 'bg-rose-100 text-rose-600 border-rose-600/20',
     success: 'bg-sage-100 text-sage-600 border-sage-600/20',
     info: 'bg-cream-200 text-ink-600 border-cream-300',
-    warn: 'bg-[#FBF0D9] text-bark-600 border-gold-500/30',
+    warn: 'bg-[#2A2F24] text-bark-600 border-gold-500/30',
   }
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={`flex items-start justify-between gap-3 rounded-lg border p-4 text-sm ${styles[kind]}`}>
@@ -208,8 +211,8 @@ export function Empty({ title, children, action }) {
 
 const LEVEL_STYLE = {
   none: 'bg-cream-200 text-ink-400',
-  existence: 'bg-[#EDE7F6] text-[#5B4A86]',
-  summary: 'bg-[#FBF0D9] text-bark-600',
+  existence: 'bg-[#272838] text-[#BDB3E3]',
+  summary: 'bg-[#2A2F24] text-bark-600',
   verbatim: 'bg-sage-100 text-sage-600',
 }
 const LEVEL_LABEL = { none: 'Hidden', existence: 'Exists only', summary: 'Summary', verbatim: 'Full text' }
@@ -219,7 +222,7 @@ export function LevelBadge({ level }) {
 }
 
 export function Tag({ children, tone = 'cream' }) {
-  const tones = { cream: 'bg-cream-200 text-ink-500', ink: 'bg-ink-700 text-cream-50', bark: 'bg-bark-500/10 text-bark-600' }
+  const tones = { cream: 'bg-cream-200 text-ink-500', ink: 'bg-moss-200 text-moss-900', bark: 'bg-bark-500/10 text-bark-600' }
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${tones[tone]}`}>{children}</span>
 }
 
@@ -240,7 +243,7 @@ export function useAsync(fn, deps = []) {
   const run = async () => {
     setState((s) => ({ ...s, loading: true, error: null }))
     try { setState({ data: await fn(), error: null, loading: false }) }
-    catch (e) { setState({ data: null, error: e.message, loading: false }) }
+    catch (e) { setState({ data: null, error: e.message, errorStatus: e.status, errorDetail: e.detail, loading: false }) }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { run() }, deps)
@@ -250,7 +253,7 @@ export function useAsync(fn, deps = []) {
 /** "Letter" marker (replaces the ✉ emoji). With `to`, reads "Letter to <name>". */
 export function LetterBadge({ to, className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-ink-700 px-2.5 py-0.5 text-xs font-medium text-cream-50 ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full bg-moss-200 px-2.5 py-0.5 text-xs font-medium text-moss-900 ${className}`}>
       <Icon name="letters" size={13} />
       {to ? <>Letter to {to}</> : 'Letter'}
     </span>

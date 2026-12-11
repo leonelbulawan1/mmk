@@ -6,14 +6,14 @@ import { Alert, Card, Dialog, Empty, Field, PageHeader, Spinner, useAsync } from
 // MMK reviewers decide on reports of an owner's passing. They see names, dates, documents and disputes only:
 // never anything from the diary.
 const LABEL = {
-  reported: ['Needs review', 'bg-[#FBF0D9] text-bark-600'],
+  reported: ['Needs review', 'bg-[#2A2F24] text-bark-600'],
   under_review: ['Under review', 'bg-cream-200 text-ink-600'],
   verified: ['Verified · waiting period', 'bg-sage-100 text-sage-600'],
   disputed: ['Disputed', 'bg-rose-100 text-rose-600'],
   rejected: ['Rejected', 'bg-cream-200 text-ink-500'],
   cancelled: ['Cancelled by owner', 'bg-cream-200 text-ink-500'],
   withdrawn: ['Withdrawn', 'bg-cream-200 text-ink-500'],
-  activated: ['Legacy active', 'bg-ink-700 text-cream-50'],
+  activated: ['Legacy active', 'bg-moss-200 text-moss-900'],
 }
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '')
 

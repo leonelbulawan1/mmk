@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import today
+from ..config import local_now, today
 from ..db import get_db
 from ..domain import Entry, LetterEntry, VaultSealedError
 from ..models import User, first_name_of
@@ -34,6 +34,7 @@ class EntryIn(BaseModel):
     release_on_death: bool = False
     deliver_while_alive: bool = False  # "On a date": opens on release_on even while the owner is alive
     release_days_after_death: int | None = Field(default=None, ge=1, le=36500)  # "N days after my death"
+    release_time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")  # "HH:MM", app time zone
 
     @model_validator(mode="after")
     def _letter(self):
@@ -51,6 +52,8 @@ class EntryIn(BaseModel):
                 raise ValueError("'Days after death' is only for letters that open after your death")
             if self.release_on is not None and self.release_on < today():
                 raise ValueError("The opening date cannot be in the past")
+            if self.release_time and self.release_on is None:
+                raise ValueError("Choose the date the letter opens before its time")
         if not normalize(self.text):
             raise ValueError("Entry text is empty")
         if self.entry_date > today():
@@ -79,7 +82,7 @@ def entry_summary(e: Entry) -> dict:
     if isinstance(e, LetterEntry):
         out.update(recipient=e.recipient_handle, release_on=e.release_on.isoformat() if e.release_on else None,
                    release_on_death=e.release_on_death, deliver_while_alive=e.deliver_while_alive,
-                   release_days_after_death=e.release_days_after_death)
+                   release_days_after_death=e.release_days_after_death, release_time=e.release_time)
     return out
 
 
@@ -145,7 +148,7 @@ def create(body: EntryIn, owner: User = Depends(require_living_owner), db: Sessi
             db, owner, title=body.title, text=body.text, entry_date=body.entry_date, mode_key=body.mode,
             kind=body.kind, recipient_handle=body.recipient, release_on=body.release_on,
             release_on_death=body.release_on_death, deliver_while_alive=body.deliver_while_alive,
-            release_days_after_death=body.release_days_after_death)
+            release_days_after_death=body.release_days_after_death, release_time=body.release_time)
     except (ValueError, VaultSealedError) as exc:
         raise HTTPException(400, str(exc))
     out = {"entry": with_recipient_name(entry_detail(entry), recipient_names(db, owner)),
@@ -160,8 +163,9 @@ def _deliver_now(db: Session, owner: User, entry) -> dict:
     from ..models import EmailNotice
     from ..services import notify
 
-    if not entry.deliver_while_alive or entry.release_on > today():
+    if not entry.deliver_while_alive or not entry.opens_by(local_now()):
         return {"status": "scheduled", "opens_on": entry.release_on.isoformat() if entry.release_on else None,
+                "opens_time": entry.release_time,
                 "after_death": bool(entry.release_on_death), "days_after_death": entry.release_days_after_death}
     try:
         notify.notify_owner_letters(db, owner)
@@ -175,8 +179,9 @@ def letter_delivery(db: Session, owner: User, entry) -> dict:
     from ..models import EmailNotice
     from ..services import notify
 
-    if not entry.deliver_while_alive or entry.release_on > today():
+    if not entry.deliver_while_alive or not entry.opens_by(local_now()):
         return {"status": "scheduled", "opens_on": entry.release_on.isoformat() if entry.release_on else None,
+                "opens_time": entry.release_time,
                 "after_death": bool(entry.release_on_death), "days_after_death": entry.release_days_after_death}
     n = db.scalars(select(EmailNotice).where(EmailNotice.owner_id == owner.id, EmailNotice.entry_id == int(entry.id),
                                              EmailNotice.kind == "letter_released")

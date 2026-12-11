@@ -22,7 +22,8 @@ async def _due_reports_loop() -> None:
     from .services import death, notify
 
     while True:
-        for job, fn in (("due reports", death.process_due), ("email outbox", notify.process_outbox)):
+        for job, fn in (("due reports", death.process_due), ("letters due today", notify.sweep_letters_due_today),
+                        ("email outbox", notify.process_outbox)):
             try:
                 with SessionLocal() as db:
                     fn(db)  # activate due reports; retry emails whose next attempt is due

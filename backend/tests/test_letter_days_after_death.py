@@ -44,7 +44,7 @@ def test_the_api_checks_the_option(client, db):
     r = client.post("/api/entries", headers=h, json={**base, "release_on_death": True, "release_days_after_death": 30})
     assert r.status_code == 201
     assert r.json()["entry"]["release_days_after_death"] == 30
-    assert r.json()["delivery"] == {"status": "scheduled", "opens_on": None, "after_death": True, "days_after_death": 30}
+    assert r.json()["delivery"] == {"status": "scheduled", "opens_on": None, "opens_time": None, "after_death": True, "days_after_death": 30}
     r = client.post("/api/entries", headers=h, json={**base, "release_on": today().isoformat(), "deliver_while_alive": True,
                                                      "release_days_after_death": 30})
     assert r.status_code == 422

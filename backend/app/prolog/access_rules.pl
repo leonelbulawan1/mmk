@@ -21,14 +21,16 @@
       1. Deny by default            - no matching grant => none.
       2. Denial overrides           - any matching deny  => none, whatever the grants say.
       3. Levels                     - existence < summary < verbatim; the highest matching grant wins.
-      4. Date-based release         - date(YYYYMMDD) conditions hold only on/after that day.
+      4. Date-based release         - date(YYYYMMDD) conditions hold only on/after that day;
+                                      at(YYYYMMDD, HHMM) only from that time of that day (clock/1
+                                      is the time now, in the app's time zone).
       5. Release after death        - death conditions hold only after the death trigger.
       6. Frozen policy              - can_modify_policy fails after death / freeze.
 */
 
 :- dynamic beneficiary/1, entry/3, entry_topic/2, entry_name/2, letter_to/2, letter_cond/2, deliver_while_alive/1,
            group_member/2, rule_grant/5, rule_deny/3, rule_letters/3,
-           death_triggered/0, policy_frozen/0.
+           death_triggered/0, policy_frozen/0, clock/1.
 
 level_rank(none, 0).
 level_rank(existence, 1).
@@ -52,6 +54,8 @@ matches(E, [F|Fs]) :- filter_ok(E, F), matches(E, Fs).
 % ---- release conditions ----------------------------------------------------------------
 cond_ok(always, _).
 cond_ok(date(D), Now) :- Now >= D.
+cond_ok(at(D, _), Now) :- Now > D, !.
+cond_ok(at(D, T), Now) :- Now =:= D, clock(C), C >= T.   % no clock: not yet (fail closed)
 cond_ok(death, _)     :- death_triggered.
 
 % ---- diary entries -----------------------------------------------------------------------
@@ -91,7 +95,8 @@ letter_decision(_, _, _, none, default_deny).
 % ---- dated letters ----------------------------------------------------------------------
 % A letter the owner marked "deliver on this date, even while I'm alive" is the owner's own explicit release:
 % it opens for its recipient on that date, whether or not the owner is alive. Nothing else opens early.
-dated_letter(E) :- deliver_while_alive(E), entry(E, _, letter), letter_cond(E, date(_)), \+ letter_cond(E, death).
+dated_letter(E) :- deliver_while_alive(E), entry(E, _, letter),
+                   once(( letter_cond(E, date(_)) ; letter_cond(E, at(_, _)) )), \+ letter_cond(E, death).
 dated_letter_decision(B, E, _, none, not_recipient) :- \+ letter_to(E, B), !.
 dated_letter_decision(B, E, _, none, denied_by(Id)) :-
     rule_deny(Id, Who, Fs), applies(B, Who), matches(E, Fs), !.

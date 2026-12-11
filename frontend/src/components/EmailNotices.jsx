@@ -7,12 +7,12 @@ const STATUS = {
   delivered: ['Delivered', 'bg-sage-100 text-sage-600'],
   queued: ['Queued', 'bg-cream-200 text-ink-500'],
   sending: ['Sending', 'bg-cream-200 text-ink-500'],
-  retrying: ['Will retry', 'bg-[#FBF0D9] text-bark-600'],
+  retrying: ['Will retry', 'bg-[#2A2F24] text-bark-600'],
   failed: ['Failed', 'bg-rose-100 text-rose-600'],
   bounced: ['Address does not exist', 'bg-rose-100 text-rose-600'],
-  unknown: ['Check before resending', 'bg-[#FBF0D9] text-bark-600'],
+  unknown: ['Check before resending', 'bg-[#2A2F24] text-bark-600'],
   sandboxed: ['Not sent (test mode)', 'bg-cream-200 text-ink-500'],
-  not_configured: ['Not sent', 'bg-[#FBF0D9] text-bark-600'],
+  not_configured: ['Not sent', 'bg-[#2A2F24] text-bark-600'],
 }
 
 // Email notices sent to beneficiaries after the death trigger (owner view).

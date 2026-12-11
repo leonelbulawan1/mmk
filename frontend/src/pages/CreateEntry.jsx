@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, drafts, fmtDate, newDraftId, today, tokenStore } from '../api'
+import { api, drafts, fmtDate, newDraftId, today, tokenStore, fmtWhen } from '../api'
 import { useAuth } from '../auth'
 import { Alert, Card, ConfirmDialog, Dialog, Field, PageHeader, useAsync, useToast } from '../components/ui'
 import { correctAll, correctAtCaret, nameMap } from '../autocorrect'
@@ -34,7 +34,7 @@ export default function CreateEntry({ modal = false }) {
   const toast = useToast()
   const [params] = useSearchParams()
   const initialMode = MODES.some((m) => m.key === params.get('mode')) ? params.get('mode') : user.default_writing_mode || 'verbatim'
-  const blank = { title: '', text: '', entry_date: today(), kind: 'text', recipient: '', release_on: '', release_on_death: false, opens: 'date', days_after: '' }
+  const blank = { title: '', text: '', entry_date: today(), kind: 'text', recipient: '', release_on: '', release_time: '', release_on_death: false, opens: 'date', days_after: '' }
   // ?draft=<id> continues a draft from the Drafts list; otherwise this is a new draft.
   const [draft] = useState(() => (params.get('draft') ? drafts.get(user.id, params.get('draft')) : null))
   const draftId = useRef(draft?.id || newDraftId())
@@ -186,7 +186,8 @@ export default function CreateEntry({ modal = false }) {
       if (form.kind === 'letter') Object.assign(body, form.opens === 'death'
         ? { recipient: form.recipient, release_on: null, release_on_death: true, deliver_while_alive: false,
             release_days_after_death: Number(form.days_after) > 0 ? Number(form.days_after) : null }
-        : { recipient: form.recipient, release_on: form.release_on || null, release_on_death: false, deliver_while_alive: true })
+        : { recipient: form.recipient, release_on: form.release_on || null, release_time: form.release_time || null,
+            release_on_death: false, deliver_while_alive: true })
       const res = await api('/api/entries', { method: 'POST', body })
       drafts.remove(user.id, draftId.current)
       navigate(`/entries/${res.entry.id}`, { replace: modal, state: { justCreated: true, delivery: res.delivery } })
@@ -210,7 +211,7 @@ export default function CreateEntry({ modal = false }) {
     : noRelease ? 'Choose when the letter is delivered.' : ''
 
 
-  const heading = isLetter ? 'New letter' : 'New diary'
+  const heading = isLetter ? 'Write Letter' : 'Write Entry'  // the prototype's screen names
   const composer = (
     <>
       <form id="composer" onSubmit={askToSave}>
@@ -223,7 +224,7 @@ export default function CreateEntry({ modal = false }) {
           {/* Header rows, like an email: To / Subject / Date / Opens */}
           {isLetter && (
             /* To and Opens side by side, so a letter has the same height as an entry */
-            <div className="grid border-b border-cream-300 lg:grid-cols-2">
+            <div className="grid border-b border-cream-300 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="flex min-h-[3.5rem] flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 sm:px-6">
                 <label htmlFor="to" className="w-16 shrink-0 text-sm text-ink-400">To</label>
                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -248,7 +249,7 @@ export default function CreateEntry({ modal = false }) {
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
               <div className="flex flex-wrap items-center gap-2 whitespace-nowrap sm:flex-nowrap">
                 <select id="deliver" value={opensOnDate ? 'date' : 'death'} onChange={(e) => setForm({ ...form, opens: e.target.value })}
-                  className="select-arrow h-9 rounded-lg border border-cream-300 bg-white/80 py-1 pl-2.5 pr-8 text-sm text-ink-700 focus:border-gold-500 focus:outline-none">
+                  className="select-arrow h-9 rounded-lg border border-cream-300 bg-cream-200 py-1 pl-2.5 pr-8 text-sm text-ink-700 focus:border-gold-500 focus:outline-none">
                   <option value="date">On a date</option>
                   <option value="death">After my passing</option>
                 </select>
@@ -256,14 +257,18 @@ export default function CreateEntry({ modal = false }) {
                   <>
                     <input type="date" min={today()} value={form.release_on} aria-label="Delivery date"
                       onChange={(e) => setForm({ ...form, opens: 'date', release_on: e.target.value })}
-                      className="h-9 rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                      className="h-9 rounded-lg border border-cream-300 bg-cream-200 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                    <input type="time" value={form.release_time || ''} aria-label="Delivery time" title="Time (Philippine time). Leave empty for the start of the day."
+                      onChange={(e) => setForm({ ...form, opens: 'date', release_time: e.target.value })}
+                      className="h-9 rounded-lg border border-cream-300 bg-cream-200 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                    <span className="text-xs text-ink-400">PHT</span>
                     <button type="button" className="px-1 text-xs font-medium text-bark-500 hover:underline" onClick={() => setForm({ ...form, opens: 'date', release_on: today() })}>Today</button>
                   </>
                 ) : (
                   <label className="flex items-center gap-2 text-sm text-ink-600">
                     <input type="number" min="0" max="36500" inputMode="numeric" value={form.days_after} placeholder="0" aria-label="Days after my passing"
                       onChange={(e) => setForm({ ...form, days_after: e.target.value.replace(/\D/g, '').slice(0, 5) })}
-                      className="h-9 w-20 rounded-lg border border-cream-300 bg-white/80 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
+                      className="h-9 w-20 rounded-lg border border-cream-300 bg-cream-200 px-2 py-1 text-sm text-ink-700 focus:border-gold-500 focus:outline-none" />
                     days after
                   </label>
                 )}
@@ -275,7 +280,7 @@ export default function CreateEntry({ modal = false }) {
             </div>
           )}
           {isLetter && !opensOnDate && release && !release.released && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/30 bg-[#FBF0D9] px-5 py-3 text-sm text-bark-600 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/30 bg-[#2A2F24] px-5 py-3 text-sm text-bark-600 sm:px-6">
               <span className="min-w-0 flex-1">{recipientName} can't receive letters yet. Add them to your legacy policy.</span>
               <button type="button" onClick={addRelease} disabled={addingRelease} className="btn-secondary">
                 {addingRelease ? 'Adding…' : 'Add to policy'}
@@ -311,7 +316,7 @@ export default function CreateEntry({ modal = false }) {
                 <div role="radiogroup" aria-labelledby="mode-label" className="inline-flex h-[38px] rounded-xl border border-cream-300 bg-cream-100 p-1">
                   {MODES.map((m) => (
                     <button key={m.key} type="button" role="radio" aria-checked={mode === m.key} onClick={() => setMode(m.key)} title={m.short}
-                      className={`rounded-lg px-3 text-sm font-medium transition ${mode === m.key ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
+                      className={`rounded-lg px-3 text-sm font-medium transition ${mode === m.key ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
                       {m.label}
                     </button>
                   ))}
@@ -346,11 +351,11 @@ export default function CreateEntry({ modal = false }) {
         <dl className="mb-4 grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 text-sm">
           {isLetter && <><dt className="text-ink-400">To</dt><dd>{recipientName}</dd></>}
           <dt className="text-ink-400">Title</dt><dd>{form.title.trim() || <span className="text-ink-400">No title</span>}</dd>
-          {isLetter && <><dt className="text-ink-400">Delivery</dt><dd>{opensOnDate ? (form.release_on === today() ? 'Today, as soon as you send it' : fmtDate(form.release_on)) : Number(form.days_after) > 0 ? `${form.days_after} days after your passing` : 'After your passing'}</dd></>}
+          {isLetter && <><dt className="text-ink-400">Delivery</dt><dd>{opensOnDate ? (form.release_on === today() && !form.release_time ? 'Today, as soon as you send it' : fmtWhen(form.release_on, form.release_time)) : Number(form.days_after) > 0 ? `${form.days_after} days after your passing` : 'After your passing'}</dd></>}
           {!isLetter && <><dt className="text-ink-400">Mode</dt><dd>{current.label}</dd></>}
           <dt className="text-ink-400">Length</dt><dd>{words} words</dd>
         </dl>
-        <div className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-xl border border-cream-300 bg-white/70 p-4 text-ink-600">{form.text}</div>
+        <div className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap rounded-xl border border-cream-300 bg-cream-200 p-4 text-ink-600">{form.text}</div>
         <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-ink-500">
           <li>{isLetter ? 'Letters can’t be edited after sending.' : ''}</li>
           
@@ -363,13 +368,14 @@ export default function CreateEntry({ modal = false }) {
     return (
       <>
         <h1 className="sr-only">Entry</h1>
+        <p className="eyebrow mb-3">MMK / Owner</p>
         <h2 className="mb-4 text-3xl font-semibold leading-tight">{heading}</h2>
         {composer}
       </>
     )
   }
   return (
-    <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-ink-700/40 backdrop-blur-[2px] sm:items-center sm:p-6 fade-in">
+    <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-ink-800/70 backdrop-blur-[2px] sm:items-center sm:p-6 fade-in">
       <div role="dialog" aria-modal="true" aria-labelledby="composer-title"
         className="flex max-h-[100dvh] w-full flex-col overflow-hidden bg-cream-100 shadow-paper sm:max-h-[94vh] sm:max-w-5xl sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 border-b border-cream-300 px-4 py-3 sm:px-6">

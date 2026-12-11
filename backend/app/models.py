@@ -105,6 +105,7 @@ class EntryRow(Base):
     release_on_death: Mapped[bool] = mapped_column(Boolean, default=False)
     deliver_while_alive: Mapped[bool] = mapped_column(Boolean, default=False)
     release_days_after_death: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    release_time: Mapped[str | None] = mapped_column(String(5), nullable=True)  # "HH:MM", app time zone
     prev_hash: Mapped[str] = mapped_column(String(64))
     hash: Mapped[str] = mapped_column(String(64))
 

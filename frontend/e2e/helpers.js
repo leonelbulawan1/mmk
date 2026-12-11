@@ -16,5 +16,5 @@ export async function signIn(page, { email, password } = OWNER) {
 export async function openWriter(page, kind = 'Diary') {
   await page.getByRole('button', { name: 'Write' }).click()
   await page.getByRole('menuitem', { name: new RegExp(`^${kind}`) }).click()
-  await expect(page.getByRole('dialog', { name: kind === 'Diary' ? 'New diary' : 'New letter' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: kind === 'Diary' ? 'Write Entry' : 'Write Letter' })).toBeVisible()
 }

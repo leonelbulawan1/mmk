@@ -84,7 +84,7 @@ export function ChatProvider({ children }) {
           )}
           <button type="button" onClick={() => (isOpen ? setOpen(false) : open())} aria-expanded={isOpen}
             aria-label={isOpen ? 'Close chat' : 'Chat with MMK AI'} title={isOpen ? 'Close chat' : 'Chat with MMK AI'}
-            className={`fixed bottom-6 right-6 z-40 h-14 w-14 items-center justify-center rounded-full bg-ink-700 text-cream-50 shadow-pop transition hover:bg-ink-600 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 ${isOpen ? 'hidden sm:flex' : 'flex'}`}>
+            className={`fixed bottom-6 right-6 z-40 h-14 w-14 items-center justify-center rounded-full bg-moss-200 text-moss-900 shadow-pop transition hover:bg-moss-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 ${isOpen ? 'hidden sm:flex' : 'flex'}`}>
             <NavIcon name={isOpen ? 'chevron-down' : 'assistant'} size={24} />
           </button>
         </>
@@ -165,7 +165,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
   return (
     <>
       <header className="flex items-center gap-3 border-b border-cream-300 bg-cream-100 px-4 py-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-700 text-cream-50"><NavIcon name="assistant" size={18} /></span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-200 text-moss-900"><NavIcon name="assistant" size={18} /></span>
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold leading-tight text-ink-700">{isOwner ? 'MMK AI · preview' : 'MMK AI'}</h2>
           {info.data && (
@@ -210,7 +210,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
           </div>
         )}
         {messages.map((m, i) => m.role === 'user' ? (
-          <div key={i} className="flex justify-end"><p className="max-w-[85%] rounded-2xl rounded-br-md bg-ink-700 px-3.5 py-2 text-[15px] text-cream-50">{m.text}</p></div>
+          <div key={i} className="flex justify-end"><p className="max-w-[85%] rounded-2xl rounded-br-md bg-moss-200 px-3.5 py-2 text-[15px] text-moss-900">{m.text}</p></div>
         ) : (
           <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md border border-cream-300 bg-cream-100 px-4 py-3 fade-in">
             <Answer text={m.text} />

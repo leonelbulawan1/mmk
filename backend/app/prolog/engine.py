@@ -24,7 +24,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Iterable
 
-from ..config import settings
+from ..config import local_now, settings
 from ..domain.entries import Entry, LetterEntry
 from ..domain.protocol import Protocol, pl_atom, pl_date
 
@@ -82,7 +82,10 @@ def build_facts(entries: Iterable[Entry], protocol: Protocol, beneficiaries: Ite
             facts.append(f"entry_name({int(e.id)}, {pl_atom(n.lower())}).")
         if isinstance(e, LetterEntry):
             facts.append(f"letter_to({int(e.id)}, {pl_atom(e.recipient_handle)}).")
-            if e.release_on is not None:
+            if e.release_on is not None and getattr(e, "release_time", None):
+                hhmm = int(e.release_time.replace(":", ""))
+                facts.append(f"letter_cond({int(e.id)}, at({pl_date(e.release_on)}, {hhmm})).")
+            elif e.release_on is not None:
                 facts.append(f"letter_cond({int(e.id)}, date({pl_date(e.release_on)})).")
             days = getattr(e, "release_days_after_death", None)
             if days and death_triggered and death_date is not None:
@@ -176,6 +179,7 @@ class AccessEngine:
         """``assume_death`` evaluates "as if after the owner's passing" - only for the owner's own
         previews (access matrix, assistant preview), never for a beneficiary's real access."""
         self._entries = tuple(entries)
+        self._timed = any(getattr(e, "release_time", None) for e in self._entries)
         self._facts = build_facts(self._entries, protocol, tuple(beneficiaries), death_triggered or assume_death,
                                   death_date)
         self._real_facts = (self._facts if not assume_death or death_triggered
@@ -185,8 +189,17 @@ class AccessEngine:
     def facts(self) -> tuple[str, ...]:
         return tuple(self._facts)
 
+    def _with_clock(self, today: date) -> list[str]:
+        """The facts plus the time now, only when some letter opens at a time of day (so other answers stay
+        cached all day). For a day other than today the whole day has passed, or not begun."""
+        if not self._timed:
+            return list(self._facts)
+        now = local_now()
+        hhmm = now.hour * 100 + now.minute if today == now.date() else (2400 if today < now.date() else -1)
+        return [*self._facts, f"clock({hhmm})."]
+
     def decide_all(self, handle: str, today: date) -> dict[int, Decision]:
-        out = _run(self._facts, f"decide_all({pl_atom(handle)}, {pl_date(today)})")
+        out = _run(self._with_clock(today), f"decide_all({pl_atom(handle)}, {pl_date(today)})")
         decisions: dict[int, Decision] = {}
         for line in out.splitlines():
             m = _LINE.match(line.strip())
@@ -203,7 +216,7 @@ class AccessEngine:
         return self.decide_all(handle, today).get(int(entry_id), Decision(int(entry_id), "none", "no_such_entry"))
 
     def matrix(self, today: date) -> dict[str, dict[int, Decision]]:
-        out = _run(self._facts, f"decide_matrix({pl_date(today)})")
+        out = _run(self._with_clock(today), f"decide_matrix({pl_date(today)})")
         result: dict[str, dict[int, Decision]] = {}
         for line in out.splitlines():
             m = _MLINE.match(line.strip())

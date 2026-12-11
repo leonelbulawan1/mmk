@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { api, fmtDate } from '../api'
+import { api, fmtDate, fmtWhen } from '../api'
 import { useAuth } from '../auth'
 import WhoCanRead from '../components/WhoCanRead'
 import DiffView from '../components/DiffView'
@@ -18,7 +18,7 @@ function savedText(d) {
     return 'Letter sent to their MMK home page.'
   }
   if (d.after_death) return d.days_after_death ? 'Letter saved.' : 'Letter saved.'
-  return `Letter scheduled for ${fmtDate(d.opens_on)}.`
+  return `Letter scheduled for ${fmtWhen(d.opens_on, d.opens_time)}.`
 }
 
 export default function EntryDetail() {
@@ -56,11 +56,11 @@ export default function EntryDetail() {
   if (e.kind === 'letter') {
     const d = e.delivery
     const status = d?.status === 'delivered' ? { label: 'Delivered', cls: 'bg-sage-100 text-sage-600' }
-      : d?.after_death || e.release_on_death ? { label: 'Waiting', cls: 'bg-[#FBF0D9] text-bark-600' }
-      : { label: 'Scheduled', cls: 'bg-[#FBF0D9] text-bark-600' }
+      : d?.after_death || e.release_on_death ? { label: 'Waiting', cls: 'bg-[#2A2F24] text-bark-600' }
+      : { label: 'Scheduled', cls: 'bg-[#2A2F24] text-bark-600' }
     const delivery = e.release_on_death
       ? (e.release_days_after_death ? `${e.release_days_after_death} days after your passing` : 'After your passing')
-      : fmtDate(e.release_on)
+      : fmtWhen(e.release_on, e.release_time)
     return (
       <>
         <div className="flex h-[38px] items-center justify-between gap-3">
@@ -144,7 +144,7 @@ export default function EntryDetail() {
                 <div className="inline-flex h-[38px] rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium" role="tablist">
                   {[['current', 'Current text'], ['original', 'Original'], ['history', `Revisions (${e.revision_history.length})`]].map(([k, l]) => (
                     <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
-                      className={`rounded-lg px-3 transition ${view === k ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200'}`}>{l}</button>
+                      className={`rounded-lg px-3 transition ${view === k ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200'}`}>{l}</button>
                   ))}
                 </div>
               ) : <p className="text-sm font-medium text-ink-500">{editing ? 'Editing' : 'Exactly as first written'}</p>}
@@ -192,10 +192,10 @@ export default function EntryDetail() {
             {(e.kind === 'letter' ? [
               ['To', <b key="to" className="font-semibold">{e.recipient_name || e.recipient}</b>],
               ['Delivery', e.release_on_death ? (e.release_days_after_death ? `${e.release_days_after_death} days after your passing` : 'After your passing')
-                : e.deliver_while_alive ? fmtDate(e.release_on) : <>{fmtDate(e.release_on)}, after your passing</>],
+                : e.deliver_while_alive ? fmtWhen(e.release_on, e.release_time) : <>{fmtDate(e.release_on)}, after your passing</>],
               ...(e.delivery ? [['Status', e.delivery.status === 'delivered'
                 ? <>Delivered{e.delivery.email === 'sent' ? ', email sent' : e.delivery.email === 'failed' ? ', email failed' : ''}</>
-                : e.delivery.after_death ? 'Waiting' : `Scheduled for ${fmtDate(e.delivery.opens_on)}`]] : []),
+                : e.delivery.after_death ? 'Waiting' : `Scheduled for ${fmtWhen(e.delivery.opens_on, e.delivery.opens_time)}`]] : []),
             ] : [
               ['Writing mode', MODE_LABEL[e.writing_mode]],
               ['Revisions', e.revision_history.length || 'None'],

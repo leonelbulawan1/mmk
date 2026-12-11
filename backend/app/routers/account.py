@@ -47,6 +47,7 @@ def export(user: User = Depends(current_user), db: Session = Depends(get_db)):
             "revisions": [{"text": r.text, "source": r.source, "at": r.created_at} for r in e.revisions],
             **({"to": names.get(e.recipient_handle, e.recipient_handle),
                 "release_on": e.release_on.isoformat() if e.release_on else None,
+                "release_time": getattr(e, "release_time", None),
                 "after_passing": e.release_on_death} if e.kind == "letter" else {}),
             "seq": e.seq, "hash": e.hash,
         } for e in vault.entries]

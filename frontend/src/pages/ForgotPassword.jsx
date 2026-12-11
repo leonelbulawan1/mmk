@@ -50,7 +50,7 @@ export default function ForgotPassword() {
 
   if (step === 'email') {
     return (
-      <AuthShell title="Forgot your password?"
+      <AuthShell tagline="/settings" title="Forgot your password?"
         footer={<>Remembered it? <Link className="whitespace-nowrap font-medium text-bark-500 hover:underline" to="/login">Sign in</Link></>}>
         <form noValidate onSubmit={(e) => { e.preventDefault(); const bad = check({ email }, { email: rules.email }); setFields(bad); if (bad.email) { focusFirst(bad, { email: 'fp-email' }); return } sendCode() }} className="space-y-4">
           <ErrorSlot error={error} />
@@ -63,7 +63,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <AuthShell title="Reset your password"
+    <AuthShell tagline="/settings" title="Reset your password"
       subtitle={<>If an account exists for <b className="font-medium text-ink-600">{email}</b>, we sent it a 6-digit code.</>}
       footer={<>Didn't get the code?{' '}
         {wait > 0 ? <span className="whitespace-nowrap">Resend in {wait}s</span>

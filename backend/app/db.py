@@ -114,6 +114,7 @@ LATER_COLUMNS = (
     ("death_reports", "dispute_reason", "TEXT", None),
     ("users", "first_name", "VARCHAR(80)", None),
     ("users", "last_name", "VARCHAR(80)", None),
+    ("entries", "release_time", "VARCHAR(5)", None),
 )
 
 

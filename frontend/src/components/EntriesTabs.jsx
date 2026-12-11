@@ -19,7 +19,7 @@ export default function EntriesTabs({ active, canWrite = true, className = 'mb-6
         return (
           <Link key={key} to={to} aria-current={on ? 'page' : undefined}
             className={`flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500
-              ${on ? 'bg-white text-ink-700 shadow-paper ring-1 ring-cream-300' : 'text-ink-500 hover:bg-cream-200/70 hover:text-ink-700'}`}>
+              ${on ? 'bg-cream-200 text-ink-700 shadow-paper ring-1 ring-cream-300' : 'text-ink-500 hover:bg-cream-200/70 hover:text-ink-700'}`}>
             <span className={`hidden sm:inline-flex ${on ? 'text-ink-700' : 'text-ink-400'}`}><NavIcon name={icon} size={17} /></span>
             {label}
           </Link>

@@ -18,7 +18,7 @@ function highlight(line) {
       : string ? 'text-sage-600'
       : date ? 'text-bark-500'
       : w && ACTION.has(w) ? 'font-semibold text-ink-700'
-      : w && LEVEL.has(w) ? 'text-[#6B4FA0]'
+      : w && LEVEL.has(w) ? 'text-[#BDB3E3]'
       : w && WORD.has(w) ? 'text-bark-600'
       : word ? 'text-ink-600'
       : 'text-ink-400'

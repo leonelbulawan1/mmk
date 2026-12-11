@@ -512,6 +512,22 @@ def notify_released_letters(db: Session, min_interval_seconds: int = 600) -> int
     return sent
 
 
+def sweep_letters_due_today(db: Session) -> int:
+    """Run every minute: email letters whose date is today, so one set for 8:00 AM goes out at 8:00
+    even when nobody is signed in. Owners with no letter dated today are skipped."""
+    from ..config import today
+    from ..models import EntryRow
+
+    owner_ids = db.scalars(select(EntryRow.owner_id).where(EntryRow.kind == "letter",
+                                                           EntryRow.release_on == today().isoformat()).distinct()).all()
+    sent = 0
+    for oid in owner_ids:
+        owner = db.get(User, oid)
+        if owner is not None:
+            sent += notify_owner_letters(db, owner)
+    return sent
+
+
 def notify_owner_letters(db: Session, owner: User) -> int:
     """Email each of this owner's recipients once for every letter of theirs that is open today."""
     from ..routers.auth import hash_invite, new_code

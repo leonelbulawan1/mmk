@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
-import { Logo } from '../components/Layout'
+import { Logo, PanelFoot, Tagline } from '../components/Layout'
 import PasswordInput from '../components/PasswordInput'
 import { IconInput, LockIcon, MailIcon } from '../components/icons'
 import { Alert } from '../components/ui'
@@ -11,20 +11,27 @@ import { check, focusFirst, rules } from '../validation'
 // keeps a little more on both sides for its "Demo · accounts" button.
 const WEB = import.meta.env.VITE_WEB_RUNTIME === '1'
 
-export function AuthShell({ title, subtitle, children, footer }) {
+export function AuthShell({ title, subtitle, children, footer, tagline = '/', eyebrow = 'MMK / Account' }) {
+  // The prototype's split screen: the sage panel with a serif line on the left, the form on the right.
   return (
     <div className={`flex min-h-[100dvh] items-center justify-center px-4 sm:py-10 ${WEB ? 'py-14' : 'py-4'}`}>
-        {/* Same size for sign in, create account and forgot password: header on top, footer at the
-            bottom, the form centred in between. */}
-        <div className={`card flex w-full max-w-[400px] flex-col px-5 py-6 fade-in sm:p-8 [@media(max-height:620px)]:p-5 ${WEB ? 'min-h-[min(600px,calc(100dvh-7rem))]' : 'min-h-[min(600px,calc(100dvh-2rem))]'}`} data-auth-card>
-          <header className="text-center">
-            <Logo className="justify-center" />
-            <h1 className="mt-6 text-2xl font-semibold [@media(max-height:620px)]:mt-3 [@media(max-height:620px)]:text-xl">{title}</h1>
+      <div className={`card flex w-full max-w-[880px] overflow-hidden p-0 fade-in ${WEB ? 'min-h-[min(600px,calc(100dvh-7rem))]' : 'min-h-[min(600px,calc(100dvh-2rem))]'}`} data-auth-card>
+        <aside className="hidden w-[320px] shrink-0 flex-col bg-moss-200 p-8 md:flex">
+          <Logo tone="panel" />
+          <Tagline path={tagline} className="mt-16" />
+          <PanelFoot className="mt-auto" />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col px-5 py-6 sm:px-10 sm:py-8 [@media(max-height:620px)]:py-5">
+          <header>
+            <Logo className="mb-6 md:hidden" />
+            <p className="eyebrow">{eyebrow}</p>
+            <h1 className="mt-5 text-[27px] font-semibold leading-tight [@media(max-height:620px)]:mt-3 [@media(max-height:620px)]:text-xl">{title}</h1>
             {subtitle && <p className="mt-1.5 text-sm text-ink-400">{subtitle}</p>}
           </header>
           <div className="flex flex-1 flex-col justify-center py-6 sm:py-7 [@media(max-height:620px)]:py-4">{children}</div>
-          {footer && <div className="border-t border-cream-300 pt-5 text-center text-sm text-ink-400 [@media(max-height:620px)]:pt-3">{footer}</div>}
+          {footer && <div className="border-t border-cream-300 pt-5 text-sm text-ink-400 [@media(max-height:620px)]:pt-3">{footer}</div>}
         </div>
+      </div>
     </div>
   )
 }
@@ -37,7 +44,7 @@ export function ErrorSlot({ error, children }) {
 }
 
 export function Spinner() {
-  return <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-cream-50/40 border-t-cream-50" />
+  return <span aria-hidden className="h-4 w-4 animate-spin rounded-full border-2 border-moss-900/30 border-t-moss-900" />
 }
 
 export default function Login() {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { api, drafts, fmtDate } from '../api'
+import { api, drafts, fmtDate, fmtTime } from '../api'
 import { useAuth } from '../auth'
 import { Alert, ConfirmDialog, Empty, Spinner, Tag, useToast } from '../components/ui'
 import { DraftModal, EntryModal, LetterModal } from '../components/EntryModal'
@@ -19,7 +19,7 @@ function GroupHeader({ id, title, count, note, sub }) {
   )
 }
 
-const PILL = { gold: 'bg-[#FBF0D9] text-bark-600', green: 'bg-sage-100 text-sage-600' }
+const PILL = { gold: 'bg-[#2A2F24] text-bark-600', green: 'bg-sage-100 text-sage-600' }
 function Pill({ children, tone }) {
   return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${PILL[tone] || 'bg-cream-200 text-ink-500'}`}>{children}</span>
 }
@@ -53,7 +53,7 @@ function KindTabs({ value, onChange }) {
         const on = value === v
         return (
           <button key={v} type="button" role="tab" aria-selected={on} onClick={() => onChange(v)}
-            className={`flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors sm:flex-none sm:px-3 ${on ? 'bg-ink-700 text-cream-50' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
+            className={`flex flex-1 items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium transition-colors sm:flex-none sm:px-3 ${on ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
             {label}
           </button>
         )
@@ -66,7 +66,7 @@ function KindTabs({ value, onChange }) {
 function ReviewFilter({ on, onChange }) {
   return (
     <button type="button" aria-pressed={on} onClick={() => onChange(!on)}
-      className={`flex h-[38px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-colors ${on ? 'border-gold-500 bg-[#FBF0D9] text-bark-600' : 'border-cream-300 bg-cream-50 text-bark-600 hover:bg-[#FBF0D9]'}`}>
+      className={`flex h-[38px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-medium transition-colors ${on ? 'border-gold-500 bg-[#2A2F24] text-bark-600' : 'border-cream-300 bg-cream-50 text-bark-600 hover:bg-[#2A2F24]'}`}>
       <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-gold-500" />
       <span className="sm:hidden">Review</span><span className="hidden sm:inline">Needs review</span>
     </button>
@@ -75,18 +75,26 @@ function ReviewFilter({ on, onChange }) {
 
 const shortDate = (iso) => new Date(iso + 'T00:00').toLocaleDateString('en', { month: 'short', day: 'numeric', ...(iso.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) })
 
+// Has a dated letter's day (and time, if set) arrived? Times are Philippine time, like the server's.
+function opened(e) {
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }))
+  const day = now.toLocaleDateString('en-CA')
+  if (e.release_on !== day) return e.release_on < day
+  return !e.release_time || now.toTimeString().slice(0, 5) >= e.release_time
+}
+
 // Letter status groups for the Letters filter.
 const LETTER_FILTERS = [['', 'All'], ['scheduled', 'Scheduled'], ['sent', 'Sent'], ['after', 'After passing']]
 function letterGroup(e) {
-  if (e.deliver_while_alive && e.release_on) return e.release_on <= new Date().toLocaleDateString('en-CA') ? 'sent' : 'scheduled'
+  if (e.deliver_while_alive && e.release_on) return opened(e) ? 'sent' : 'scheduled'
   return 'after'
 }
 
 // Where a letter stands: already on the recipient's home page, waiting for a date, or after passing.
 function letterStatus(e) {
-  const today = new Date().toLocaleDateString('en-CA')
   if (e.deliver_while_alive && e.release_on) {
-    return e.release_on <= today ? { label: 'Sent', tone: 'green' } : { label: `Opens ${shortDate(e.release_on)}`, tone: 'gold' }
+    return opened(e) ? { label: 'Sent', tone: 'green' }
+      : { label: `Opens ${shortDate(e.release_on)}${e.release_time ? ` · ${fmtTime(e.release_time)}` : ''}`, tone: 'gold' }
   }
   if (e.release_days_after_death) return { label: `${e.release_days_after_death} days after passing` }
   return { label: 'After passing' }
@@ -119,7 +127,7 @@ function Mark({ text, q }) {
   const words = (q || '').trim().split(/\s+/).filter((w) => w.length > 1).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
   if (!words.length || !text) return text || null
   const parts = String(text).split(new RegExp(`(${words.join('|')})`, 'gi'))
-  return parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-[#FBF0D9] px-0.5 text-inherit">{p}</mark> : p))
+  return parts.map((p, i) => (i % 2 ? <mark key={i} className="rounded bg-[#2A2F24] px-0.5 text-inherit">{p}</mark> : p))
 }
 
 const PAGE = 30  // entries per batch; the next batch loads when the end of the list is reached
@@ -326,7 +334,7 @@ export default function Entries() {
       <h1 className="sr-only">Entry</h1>
       {/* Tabs, search and filters stay at the top while the list scrolls under them. */}
       <div ref={stickyTop} aria-hidden className="h-px" />
-      <div ref={barRef} className={`sticky top-0 z-30 -mx-3 -mt-3 mb-3 bg-cream-100/95 px-3 pt-3 backdrop-blur transition-shadow sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5 ${stuck ? 'border-b border-cream-300 shadow-[0_6px_16px_-12px_rgba(31,42,68,0.35)]' : ''}`}>
+      <div ref={barRef} className={`sticky top-0 z-30 -mx-3 -mt-3 mb-3 bg-cream-100/95 px-3 pt-3 backdrop-blur transition-shadow sm:-mx-4 sm:px-4 lg:-mx-5 lg:px-5 ${stuck ? 'border-b border-cream-300 shadow-[0_6px_16px_-12px_rgba(0,0,0,0.6)]' : ''}`}>
       <div className="flex flex-col gap-2 border-b border-cream-300 pb-3 sm:flex-row sm:gap-3">
         <div className="flex flex-1 gap-2">
           <SearchBox className="flex-1" value={q} onChange={setQ} onClear={() => { setQ(''); update('q', '') }}
@@ -361,7 +369,7 @@ export default function Entries() {
         <div role="group" aria-label="Letter status" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 text-sm">
           {LETTER_FILTERS.map(([v, label]) => (
             <button key={v || 'all'} type="button" aria-pressed={status === v} onClick={() => update('status', v)}
-              className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 font-medium transition-colors ${status === v ? 'border-ink-700 bg-ink-700 text-cream-50' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 font-medium transition-colors ${status === v ? 'border-moss-200 bg-moss-200 text-moss-900' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
           ))}
         </div>
       )}

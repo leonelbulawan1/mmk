@@ -93,7 +93,7 @@ export default function Settings() {
                 <li key={id} className={danger && (id === 'seal') ? 'lg:mt-4 lg:border-t lg:border-cream-300 lg:pt-4' : ''}>
                   <button type="button" onClick={() => show(id)} aria-current={on ? 'page' : undefined}
                     className={`flex w-full items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${on
-                      ? (danger ? 'bg-rose-600 text-white' : 'bg-ink-700 text-cream-50')
+                      ? (danger ? 'bg-rose-600 text-cream-100' : 'bg-moss-200 text-moss-900')
                       : (danger ? 'text-rose-600 hover:bg-rose-100' : 'text-ink-600 hover:bg-cream-200 hover:text-ink-700')}`}>
                     <Icon name={icon} size={16} />{label}
                   </button>

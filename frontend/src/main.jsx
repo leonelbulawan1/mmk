@@ -4,6 +4,13 @@ import { BrowserRouter, MemoryRouter, useLocation } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth'
 import { ToastProvider } from './components/ui'
+// The prototype's three typefaces, bundled so the app needs no font service (Latin only, to keep it small).
+import '@fontsource/manrope/latin-400.css'
+import '@fontsource/manrope/latin-500.css'
+import '@fontsource/manrope/latin-600.css'
+import '@fontsource/manrope/latin-700.css'
+import '@fontsource/bodoni-moda/latin-400.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
 import './index.css'
 
 // VITE_WEB_RUNTIME=1 builds the self-contained browser edition (backend runs in the page).
@@ -67,7 +74,7 @@ function DemoBar() {
           </button>
         </div>
       )}
-      <button onClick={() => setOpen((o) => !o)} className="rounded-full bg-ink-700 px-3 py-1.5 text-cream-50 shadow-paper">
+      <button onClick={() => setOpen((o) => !o)} className="rounded-full bg-moss-200 px-3 py-1.5 text-moss-900 shadow-paper">
         {open ? 'Close' : 'Demo · accounts'}
       </button>
     </div>
