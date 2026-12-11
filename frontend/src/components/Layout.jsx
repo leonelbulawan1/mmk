@@ -150,6 +150,7 @@ export default function Layout() {
       )}
 
       <ConfirmDialog open={confirmOut} title="Sign out?" confirmLabel="Sign out" onConfirm={signOut} onCancel={() => setConfirmOut(false)}>
+        Are you sure you want to sign out? You will need to sign in again to continue.
       </ConfirmDialog>
       <main id="main" className="min-w-0 flex-1">
         <PendingReportBanner />
