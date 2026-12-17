@@ -14,21 +14,23 @@ const WEB = import.meta.env.VITE_WEB_RUNTIME === '1'
 export function AuthShell({ title, subtitle, children, footer, tagline = '/' }) {
   // The prototype's split screen: the sage panel with a serif line on the left, the form on the right.
   return (
-    <div className={`flex min-h-[100dvh] items-center justify-center px-4 sm:py-10 ${WEB ? 'py-14' : 'py-4'}`}>
-      <div className={`card flex w-full max-w-[880px] overflow-hidden p-0 fade-in ${WEB ? 'min-h-[min(600px,calc(100dvh-7rem))]' : 'min-h-[min(600px,calc(100dvh-2rem))]'}`} data-auth-card>
+    // Phones: 12px around the card (like the other pages) and the card fills the rest of the screen.
+    <div className={`flex min-h-[100dvh] items-center justify-center sm:px-4 sm:py-10 ${WEB ? 'px-4 py-14' : 'px-3 py-3'}`}>
+      <div className={`card flex w-full max-w-[880px] overflow-hidden p-0 fade-in ${WEB ? 'min-h-[min(600px,calc(100dvh-7rem))]' : 'min-h-[calc(100dvh-1.5rem)] sm:min-h-[min(600px,calc(100dvh-2rem))]'}`} data-auth-card>
         <aside className="hidden w-[320px] shrink-0 flex-col bg-moss-200 p-8 md:flex">
           <Logo tone="panel" />
           <Tagline path={tagline} className="mt-16" />
           <PanelFoot className="mt-auto" />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col px-5 py-6 sm:px-10 sm:py-8 [@media(max-height:620px)]:py-5">
-          <header>
-            <Logo className="mb-6 md:hidden" />
+          {/* Phones and tablets (no side panel): logo, title and the link at the bottom are centred. */}
+          <header className="max-md:text-center">
+            <div className="mb-6 flex justify-center md:hidden"><Logo /></div>
             <h1 className="text-[27px] font-semibold leading-tight [@media(max-height:620px)]:text-xl">{title}</h1>
             {subtitle && <p className="mt-1.5 text-sm text-ink-400">{subtitle}</p>}
           </header>
           <div className="flex flex-1 flex-col justify-center py-6 sm:py-7 [@media(max-height:620px)]:py-4">{children}</div>
-          {footer && <div className="border-t border-cream-300 pt-5 text-sm text-ink-400 [@media(max-height:620px)]:pt-3">{footer}</div>}
+          {footer && <div className="border-t border-cream-300 pt-5 text-sm text-ink-400 max-md:text-center [@media(max-height:620px)]:pt-3">{footer}</div>}
         </div>
       </div>
     </div>
