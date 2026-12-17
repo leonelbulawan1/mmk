@@ -30,12 +30,15 @@ export default function AccessPermissions({ embedded = false }) {
   const [tab, setTab] = useState('all')
   const m = useAsync(() => api(`/api/access/matrix?on=${date}`), [date])
   const [focus, setFocus] = useState(null)
+  const [phoneBen, setPhoneBen] = useState('')  // phones show one beneficiary's column at a time
   const [openEntry, setOpenEntry] = useState(null)
   const [openLetter, setOpenLetter] = useState(null)
   const open = (e) => { const x = { ...e, entry_date: e.date }; if (e.kind === 'letter') setOpenLetter(x); else setOpenEntry(x) }
 
   const data = m.data
   const bens = data?.beneficiaries || []
+  const shownBen = bens.some((b) => b.handle === phoneBen) ? phoneBen : bens[0]?.handle
+  const phoneOnly = (b) => (b.handle === shownBen ? '' : 'max-sm:hidden')
   const nameOf = Object.fromEntries(bens.map((b) => [b.handle, b.display_name]))
   const ql = q.trim().toLowerCase()
   const match = (e) => !ql || [e.title, ...(e.topics || []), e.recipient && nameOf[e.recipient]].some((s) => (s || '').toLowerCase().includes(ql))
@@ -70,7 +73,7 @@ export default function AccessPermissions({ embedded = false }) {
         const d = data.decisions[b.handle]?.[String(e.id)]
         const level = d?.level || 'none'
         return (
-          <td key={b.handle} className="border-b border-cream-200 px-4 py-3 group-hover:bg-cream-100/60">
+          <td key={b.handle} className={`border-b border-cream-200 px-4 py-3 group-hover:bg-cream-100/60 ${phoneOnly(b)}`}>
             <button type="button" onClick={() => setFocus({ entry: e, b, d })} title={reasonText(d)}
               aria-label={`${b.display_name}, ${e.title || 'Untitled'}: ${level === 'none' ? 'Hidden' : level}`}
               className="rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/30">
@@ -101,6 +104,14 @@ export default function AccessPermissions({ embedded = false }) {
           <input id="on" type="date" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <button type="button" className="btn-secondary btn-sm shrink-0" disabled={date === today()} onClick={() => setDate(today())}>Today</button>
         </div>
+        {bens.length > 1 && (
+          <div className="flex w-full items-center gap-2 sm:hidden">
+            <label htmlFor="show-for" className="whitespace-nowrap text-sm text-ink-500">Show for</label>
+            <select id="show-for" className="input min-w-0 flex-1" value={shownBen} onChange={(e) => setPhoneBen(e.target.value)}>
+              {bens.map((b) => <option key={b.handle} value={b.handle}>{b.display_name}</option>)}
+            </select>
+          </div>
+        )}
       </div>
 
       {m.loading ? <Spinner label="Loading" /> : m.error ? <Alert>{m.error}</Alert> : !bens.length ? (
@@ -120,13 +131,14 @@ export default function AccessPermissions({ embedded = false }) {
             </div>
             {/* The table scrolls inside the card, so the names stay on top and the titles on the left. */}
             <div className="min-h-0 overflow-auto" data-testid="access-scroll">
-              <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm">
+              <table className="w-full border-separate border-spacing-0 text-sm sm:min-w-[640px]">
                 <thead>
                   <tr className="text-left">
-                    <th className="sticky left-0 top-0 z-30 min-w-[180px] border-b border-cream-300 bg-cream-100 px-4 py-3 align-bottom font-medium">Entry</th>
+                    <th className="sticky left-0 top-0 z-30 border-b sm:min-w-[180px] border-cream-300 bg-cream-100 px-4 py-3 align-bottom font-medium">Entry</th>
                     {bens.map((b) => (
-                      <th key={b.handle} className="sticky top-0 z-20 min-w-[170px] border-b border-cream-300 bg-cream-100 px-4 py-3 align-bottom font-normal">
-                        <span className="flex items-center gap-2.5">
+                      <th key={b.handle} className={`sticky top-0 z-20 border-b border-cream-300 bg-cream-100 px-4 py-3 align-bottom font-normal sm:min-w-[170px] ${phoneOnly(b)}`}>
+                        {/* Phones: the name is in "Show for" above, so the header keeps only the totals. */}
+                        <span className="flex items-center gap-2.5 max-sm:hidden">
                           <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[23%] bg-cream-200 text-sm font-semibold text-ink-600">
                             {(b.first_name || b.display_name || '?').slice(0, 1).toUpperCase()}
                           </span>
@@ -138,7 +150,7 @@ export default function AccessPermissions({ embedded = false }) {
                             </span>
                           </span>
                         </span>
-                        <span className="mt-1.5 block text-xs text-ink-400">{totals(data.entries, data.decisions[b.handle])}</span>
+                        <span className="block text-xs text-ink-400 sm:mt-1.5">{totals(data.entries, data.decisions[b.handle])}</span>
                       </th>
                     ))}
                   </tr>
