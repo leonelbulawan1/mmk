@@ -19,7 +19,7 @@ export default function Settings() {
   const s = useAsync(() => api('/api/settings'))
   const isOwner = user.role === 'owner'
   const [profile, setProfile] = useState({ first_name: user.first_name || '', last_name: user.last_name || '', default_writing_mode: user.default_writing_mode,
-    allow_ai_answers: user.allow_ai_answers !== false, email_letters: user.email_letters !== false })
+    email_letters: user.email_letters !== false })
   const [pw, setPw] = useState({ current_password: '', new_password: '' })
   const [death, setDeath] = useState({ password: '', confirmation: '' })
   const [msg, setMsg] = useState({})
@@ -40,7 +40,7 @@ export default function Settings() {
     const bad = check(profile, { first_name: rules.required('your first name') })
     setFields(bad); if (bad.first_name) return
     run('profile', async () => setUser(await api('/api/settings', { method: 'PUT', body: isOwner
-    ? { first_name: profile.first_name, last_name: profile.last_name, default_writing_mode: profile.default_writing_mode, ...(user.death_triggered_at ? {} : { allow_ai_answers: profile.allow_ai_answers }) }
+    ? { first_name: profile.first_name, last_name: profile.last_name, default_writing_mode: profile.default_writing_mode }
     : { first_name: profile.first_name, last_name: profile.last_name, email_letters: profile.email_letters } })), 'Profile saved.')
   }
   const changePw = (e) => {
@@ -119,13 +119,7 @@ export default function Settings() {
                 </select>
               </Field>
             )}
-            {isOwner ? (
-              <label className="flex items-start gap-3 text-sm">
-                <input type="checkbox" className="checkbox mt-0.5" checked={profile.allow_ai_answers} disabled={!!user.death_triggered_at}
-                  onChange={(e) => setProfile({ ...profile, allow_ai_answers: e.target.checked })} />
-                <span>Let the AI assistant answer my beneficiaries' questions</span>
-              </label>
-            ) : (
+            {!isOwner && (
               <label className="flex items-start gap-3 text-sm">
                 <input type="checkbox" className="checkbox mt-0.5" checked={profile.email_letters}
                   onChange={(e) => setProfile({ ...profile, email_letters: e.target.checked })} />

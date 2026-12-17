@@ -59,7 +59,7 @@ export function ChatProvider({ children }) {
   const { user } = useAuth()
   const location = useLocation()
   const isOwner = user.role === 'owner'
-  const available = isOwner || (!!user.owner?.death_triggered && user.owner?.allow_ai_answers !== false)
+  const available = isOwner || !!user.owner?.death_triggered
   const [isOpen, setOpen] = useState(false)
   const [started, setStarted] = useState(false)  // keep the chat mounted after the first open
   const asKey = `mmk.chat.as.${user.id}`

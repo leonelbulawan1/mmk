@@ -153,7 +153,7 @@ export function LetterModal({ letter, onClose }) {
 >
       {full.loading ? <Spinner variant="text" label="Loading letter" /> : full.error ? <Alert>{full.error}</Alert> : (
         <>
-          <div className="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-cream-300 bg-cream-100/60 px-4 py-3 text-sm">
+          <div className="mb-3 grid grid-cols-2 gap-4 rounded-xl border border-cream-300 bg-cream-100/60 px-4 py-3 text-sm sm:mb-5">
             <div>
               <p className="text-ink-400">To</p>
               <p className="mt-0.5 font-semibold text-ink-700">{e.recipient_name || e.recipient}</p>
