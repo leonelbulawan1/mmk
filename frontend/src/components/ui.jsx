@@ -8,9 +8,10 @@ export function PageHeader({ eyebrow, title, subtitle, actions, meta, inline = f
   // from sm up it looks like every other header (eyebrow above the title, actions at the bottom right).
   if (inline) return (
     <header className="relative z-20 mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-b border-cream-300 pb-3 sm:items-end sm:gap-y-0 fade-in">
-      <h1 className="col-start-1 row-start-1 truncate text-xl font-semibold leading-tight sm:text-3xl">
-        {eyebrow && <span className="text-base font-normal text-ink-400 sm:mb-1 sm:block sm:text-sm">{eyebrow} </span>}{title}
-      </h1>
+      <div className="col-start-1 row-start-1 truncate leading-tight">
+        {eyebrow && <span className="text-base text-ink-400 sm:mb-1 sm:block sm:text-sm">{eyebrow} </span>}
+        <h1 className="inline text-xl font-semibold leading-tight sm:block sm:text-3xl">{title}</h1>
+      </div>
       {actions && <div className="col-start-2 row-start-1 flex shrink-0 gap-2 sm:row-span-2 sm:self-end">{actions}</div>}
       {subtitle && <p className="col-span-2 row-start-2 max-w-3xl text-sm leading-relaxed text-ink-500 sm:col-span-1 sm:mt-1.5">{subtitle}</p>}
     </header>
