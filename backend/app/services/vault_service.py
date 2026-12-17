@@ -12,6 +12,7 @@ from ..models import EntryRow, RevisionRow, User
 from ..processing.pure import Extraction, extract, normalize, summarize
 from ..writing_modes import ModeResult, get_mode
 from . import audit
+from .chainlock import lock_chain
 
 
 # ---- mapping --------------------------------------------------------------------------
@@ -77,6 +78,7 @@ def create_entry(db: Session, owner: User, *, title: str, text: str, entry_date:
                  kind: str = "text", recipient_handle: str | None = None, release_on: date | None = None,
                  release_on_death: bool = False, deliver_while_alive: bool = False,
                  release_days_after_death: int | None = None, release_time: str | None = None) -> tuple[Entry, ModeResult]:
+    lock_chain(db, owner.id)  # see chainlock: appends to the entry chain one at a time
     mode = get_mode(mode_key)  # polymorphic writing behaviour
     vault = load_vault(db, owner)
     original = normalize(text)
@@ -133,6 +135,7 @@ def _persist_revision(db: Session, owner: User, rev: Revision) -> RevisionRow:
 
 
 def append_revision(db: Session, owner: User, entry_id: int, text: str, source: str = "review") -> Revision:
+    lock_chain(db, owner.id)  # see chainlock: appends to the entry chain one at a time
     vault = load_vault(db, owner)
     if vault.get(entry_id) is None:
         raise KeyError(entry_id)
@@ -146,6 +149,7 @@ def append_revision(db: Session, owner: User, entry_id: int, text: str, source: 
 
 def delete_entry(db: Session, owner: User, entry_id: int) -> Revision:
     """Delete a diary entry: append a "deleted" marker to the chain (see Entry.deleted)."""
+    lock_chain(db, owner.id)  # see chainlock: appends to the entry chain one at a time
     vault = load_vault(db, owner)
     entry = vault.get(entry_id)
     if entry is None:

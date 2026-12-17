@@ -11,6 +11,7 @@ from ..models import PolicyVersion, User
 from ..policy_lang.interpreter import CompileResult, compile_policy
 from ..policy_lang.to_prolog import rules_from_json, rules_to_json, translate
 from ..processing.hashchain import GENESIS, link_hash
+from .chainlock import lock_chain
 from ..prolog.engine import AccessEngine, Decision
 from . import audit
 from .vault_service import beneficiary_rows, load_vault
@@ -74,6 +75,7 @@ def save_policy(db: Session, owner: User, source: str) -> tuple[CompileResult, P
     if not result.ok:
         return result, None
     nxt = protocol.replace(result.protocol.rules, source)
+    lock_chain(db, owner.id)  # see chainlock: one policy version at a time
     prev = latest_version(db, owner)
     prev_hash = prev.hash if prev else GENESIS
     rules_json = rules_to_json(nxt.rules)

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..models import AuditRow, User, now_iso
 from ..processing.hashchain import GENESIS, ChainRecord, ChainReport, link_hash, verify_chain
+from .chainlock import lock_chain
 
 
 def _payload(row_like: dict) -> dict:
@@ -16,6 +17,7 @@ def _payload(row_like: dict) -> dict:
 
 def record(db: Session, owner_id: int | None, actor: User | None, action: str, detail: dict | None = None,
            commit: bool = True) -> AuditRow:
+    lock_chain(db, owner_id)  # one append at a time per owner, or two requests could link to the same record
     last = db.scalars(select(AuditRow).where(AuditRow.owner_id.is_(owner_id) if owner_id is None
                                              else AuditRow.owner_id == owner_id)
                       .order_by(AuditRow.id.desc()).limit(1)).first()

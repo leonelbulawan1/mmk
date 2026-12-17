@@ -100,7 +100,7 @@ export function ExecutorSettings() {
             </Field>
             <Field label="Waiting period"><input className="input" value={waitText(user.death_report_wait_minutes || 20160)} disabled /></Field>
           </div>
-          <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 pt-4">
+          <div className="btn-row mt-5 border-t border-cream-300 pt-4">
             <button className="btn-primary" disabled={busy || !!user.pending_report || choice === (user.executor?.id ? String(user.executor.id) : '')}>{busy ? 'Saving…' : 'Save executor'}</button>
           </div>
         </form>

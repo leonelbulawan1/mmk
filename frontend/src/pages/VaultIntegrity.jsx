@@ -75,7 +75,9 @@ export default function VaultIntegrity({ embedded = false }) {
 
   const actions = <>
     <button className="btn-secondary" onClick={() => { v.reload(); audit.reload() }}>Verify again</button>
-    <button className="btn-secondary" onClick={exportVault} disabled={exporting}>{exporting ? 'Exporting…' : copied ? 'Copied to clipboard' : import.meta.env.VITE_WEB_RUNTIME === '1' ? 'Copy vault export (JSON)' : 'Export vault (JSON)'}</button>
+    <button className="btn-secondary" onClick={exportVault} disabled={exporting}>{exporting ? 'Exporting…' : copied ? 'Copied' : import.meta.env.VITE_WEB_RUNTIME === '1'
+      ? <><span className="sm:hidden">Copy JSON</span><span className="hidden sm:inline">Copy vault export (JSON)</span></>
+      : <><span className="sm:hidden">Export JSON</span><span className="hidden sm:inline">Export vault (JSON)</span></>}</button>
   </>
   return (
     <Wrap embedded={embedded} actions={actions}>
@@ -108,10 +110,10 @@ export default function VaultIntegrity({ embedded = false }) {
       )}
 
       <Records embedded={embedded}
-        title={<div role="tablist" className="inline-flex rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium">
+        title={<div role="tablist" className="flex w-full rounded-xl border border-cream-300 bg-cream-100 p-1 text-sm font-medium sm:inline-flex sm:w-auto">
           {[['chain', 'Record chain', v.data?.records?.length], ['audit', 'Audit log', audit.data?.length]].map(([k, l, n]) => (
             <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)}
-              className={`rounded-lg px-3 py-1.5 transition ${view === k ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200'}`}>
+              className={`flex-1 rounded-lg px-3 py-1.5 transition sm:flex-none ${view === k ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200'}`}>
               {l}{n != null && <span className={`ml-1.5 text-xs ${view === k ? 'text-moss-600' : 'text-ink-400'}`}>{n}</span>}
             </button>
           ))}

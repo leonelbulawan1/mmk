@@ -11,7 +11,8 @@ import { check, rules } from '../validation'
 import VaultIntegrity from './VaultIntegrity'
 
 // Every section ends the same way: a line, then its action on the right (and a note on the left, if any).
-export const FOOT = 'mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 pt-4'
+// Form footers: on phones the button(s) fill the row in equal columns (.btn-row); from sm up they sit at the right.
+export const FOOT = 'btn-row mt-5 border-t border-cream-300 pt-4'
 
 export default function Settings() {
   const { user, setUser } = useAuth()
