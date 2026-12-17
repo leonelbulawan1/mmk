@@ -128,7 +128,7 @@ export default function Layout() {
   )
 
   return (
-    <div className="min-h-screen lg:flex">
+    <div className="min-h-[100dvh] lg:flex">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-moss-200 focus:px-4 focus:py-2 focus:text-moss-900">Skip to main content</a>
       <aside className={`sticky top-0 hidden h-screen shrink-0 flex-col justify-between bg-moss-200 transition-[width] lg:flex ${compact ? 'w-20 px-3 py-5' : 'w-64 p-5'}`}>
         <div className="min-h-0 space-y-8 overflow-y-auto">
