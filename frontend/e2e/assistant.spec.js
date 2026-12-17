@@ -8,7 +8,6 @@ test('the chat bubble opens the assistant, answers, and starts a new chat', asyn
   await page.getByRole('button', { name: 'Chat with MMK AI' }).click()
   const chat = page.getByRole('region', { name: 'MMK AI' })
   await chat.getByLabel('Preview as').selectOption({ index: 1 })
-  await expect(chat.getByTitle('Access permissions')).toContainText(/\d+ (entry|entries) · \d+ letters?/)
   await chat.getByLabel('Question').fill('What did the letters to me say?')
   await chat.getByRole('button', { name: 'Ask' }).click()
   await expect(chat.locator('.fade-in').last()).toContainText(/letter/i)

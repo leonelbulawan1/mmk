@@ -115,8 +115,6 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
   const inputRef = useRef(null)
   const [openEntry, setOpenEntry] = useState(null)
   const [openLetter, setOpenLetter] = useState(null)
-  // What the chosen beneficiary's assistant can draw on (owner preview).
-  const scope = useAsync(() => (isOwner && asHandle ? api(`/api/assistant/scope?as_handle=${asHandle}`) : Promise.resolve(null)), [asHandle])
   // "New chat": messages up to this id are hidden and not sent as context (remembered in this browser).
   const startKey = `mmk.chat.${user.id}.${asHandle || 'me'}`
   const readStart = () => Number(lsGet(startKey)) || 0
@@ -161,7 +159,6 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
   }
 
   const ownerName = isOwner ? user.display_name : user.owner?.display_name
-  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
   return (
     <>
       <header className="flex items-center gap-3 border-b border-cream-300 bg-cream-100 px-4 py-3">
@@ -186,12 +183,6 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
             <option value="">Choose a beneficiary…</option>
             {(bens.data || []).filter((b) => b.active).map((b) => <option key={b.handle} value={b.handle}>{b.display_name}</option>)}
           </select>
-          {asHandle && scope.data && (
-            <Link to="/policy?view=access" onClick={onClose} className="inline-flex shrink-0 items-center gap-1 text-xs text-ink-500 hover:text-ink-700 hover:underline" title="Access permissions">
-              <NavIcon name="access" size={12} />
-              {count(scope.data.readable_entries, 'entry', 'entries')} · {count(scope.data.letters, 'letter', 'letters')}
-            </Link>
-          )}
         </div>
       )}
 
