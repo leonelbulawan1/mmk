@@ -78,13 +78,13 @@ export function ChatProvider({ children }) {
           {started && (
             <section aria-label="MMK AI" aria-hidden={!isOpen}
               onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
-              className={`fixed inset-0 z-40 pb-[4.5rem] sm:pb-0 ${isOpen ? 'flex' : 'hidden'} flex-col overflow-hidden border-cream-300 bg-cream-50 shadow-pop sm:inset-auto sm:bottom-20 sm:right-4 sm:h-[min(640px,calc(100dvh-8rem))] sm:w-[400px] sm:rounded-2xl sm:border fade-in`}>
+              className={`fixed inset-0 z-40 ${isOpen ? 'flex' : 'hidden'} flex-col overflow-hidden border-cream-300 bg-cream-50 shadow-pop sm:inset-auto sm:bottom-20 sm:right-4 sm:h-[min(640px,calc(100dvh-8rem))] sm:w-[400px] sm:rounded-2xl sm:border fade-in`}>
               <Chat asHandle={asHandle} setAsHandle={setAsHandle} onClose={() => setOpen(false)} visible={isOpen} />
             </section>
           )}
           <button type="button" onClick={() => (isOpen ? setOpen(false) : open())} aria-expanded={isOpen}
             aria-label={isOpen ? 'Close chat' : 'Chat with MMK AI'} title={isOpen ? 'Close chat' : 'Chat with MMK AI'}
-            className={`fixed bottom-4 right-4 z-40 h-12 w-12 items-center justify-center rounded-full bg-moss-200 text-moss-900 shadow-pop transition hover:bg-moss-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 flex`}>
+            className={`fixed bottom-4 right-4 z-40 h-12 w-12 items-center justify-center rounded-full bg-moss-200 text-moss-900 shadow-pop transition hover:bg-moss-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 ${isOpen ? 'hidden sm:flex' : 'flex'}`}>
             <NavIcon name={isOpen ? 'chevron-down' : 'assistant'} size={22} />
           </button>
         </>
@@ -238,6 +238,11 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
         <input ref={inputRef} className="input flex-1" placeholder={isOwner && !asHandle ? 'Choose a beneficiary first' : 'Ask a question…'} value={question}
           disabled={isOwner && !asHandle} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} aria-label="Question" />
         <button className="btn-primary btn-icon" disabled={busy || !question.trim() || (isOwner && !asHandle)} aria-label="Ask" title="Ask"><NavIcon name="send" size={16} /></button>
+        {/* Phones: the round button sits in this row while the chat fills the screen, so no strip is left under it. */}
+        <button type="button" onClick={onClose} aria-label="Close chat" title="Close chat"
+          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-moss-200 text-moss-900 hover:bg-moss-300 sm:hidden">
+          <NavIcon name="chevron-down" size={20} />
+        </button>
       </form>
       <EntryModal entry={openEntry} onClose={() => setOpenEntry(null)} onDeleted={() => setOpenEntry(null)} />
       <LetterModal letter={openLetter} onClose={() => setOpenLetter(null)} />
