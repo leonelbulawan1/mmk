@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, fmtDate, today } from '../api'
 import { Alert, Dialog, Empty, LevelBadge, PageHeader, Spinner, useAsync } from '../components/ui'
@@ -30,13 +30,28 @@ export default function AccessPermissions({ embedded = false }) {
   const [tab, setTab] = useState('all')
   const m = useAsync(() => api(`/api/access/matrix?on=${date}`), [date])
   const [focus, setFocus] = useState(null)
-  const [phoneBen, setPhoneBen] = useState('')  // phones show one beneficiary's column at a time
+  const [phoneBen, setPhoneBen] = useState('')
+  // Below lg the card reaches down to 12px above the bottom of the screen, so a short list leaves no
+  // empty strip under it (lg keeps its own height and scrolls inside).
+  const cardRef = useRef(null)
+  const [cardMin, setCardMin] = useState(undefined)  // phones show one beneficiary's column at a time
   const [openEntry, setOpenEntry] = useState(null)
   const [openLetter, setOpenLetter] = useState(null)
   const open = (e) => { const x = { ...e, entry_date: e.date }; if (e.kind === 'letter') setOpenLetter(x); else setOpenEntry(x) }
 
   const data = m.data
   const bens = data?.beneficiaries || []
+  useEffect(() => {
+    const fit = () => {
+      const el = cardRef.current
+      if (!el || window.innerWidth >= 1024) return setCardMin(undefined)
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setCardMin(Math.max(0, Math.floor(document.documentElement.clientHeight - top - 12)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [data, tab, q, date, phoneBen])
   const shownBen = bens.some((b) => b.handle === phoneBen) ? phoneBen : bens[0]?.handle
   const phoneOnly = (b) => (b.handle === shownBen ? '' : 'max-sm:hidden')
   const nameOf = Object.fromEntries(bens.map((b) => [b.handle, b.display_name]))
@@ -121,7 +136,7 @@ export default function AccessPermissions({ embedded = false }) {
       ) : (
         <>
           {data.death_triggered && <div className="mb-3"><Alert kind="info">Vault sealed · this is live access</Alert></div>}
-          <div className={`card flex flex-col overflow-hidden p-0 ${embedded ? 'lg:max-h-[calc(100dvh-210px)]' : 'lg:max-h-[calc(100dvh-160px)]'}`}>
+          <div ref={cardRef} style={cardMin ? { minHeight: cardMin } : undefined} className={`card flex flex-col overflow-hidden p-0 ${embedded ? 'lg:max-h-[calc(100dvh-210px)]' : 'lg:max-h-[calc(100dvh-160px)]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-300 px-4 py-2 text-xs text-ink-400">
               <span>Access on {fmtDate(data.date)}</span>
               <span className="flex flex-wrap items-center gap-1.5">
