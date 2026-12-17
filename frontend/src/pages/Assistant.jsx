@@ -195,7 +195,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5" aria-live="polite">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3" aria-live="polite">
         {messages.length === 0 && !busy && (
           <div className="py-6 text-center">
             <p className="text-lg font-medium text-bark-500">What would you like to remember?</p>
@@ -230,7 +230,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
             {[0, 1, 2].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-bark-400" style={{ animationDelay: `${d * 150}ms` }} />)}
           </div>
         )}
-        <div ref={endRef} />
+        <div ref={endRef} className="!mt-0 h-0" aria-hidden />
       </div>
 
       {error && <div className="px-4 pb-2"><Alert onClose={() => setError('')}>{error}</Alert></div>}
