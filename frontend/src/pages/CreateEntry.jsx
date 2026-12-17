@@ -320,7 +320,7 @@ export default function CreateEntry({ modal = false }) {
           <div className="border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {/* Phones: the three modes fill the row in equal thirds, lined up with Discard and Save below. */}
-              {isLetter ? <span /> : <div className="flex w-full items-center gap-2 sm:w-auto">
+              {isLetter ? <span className="hidden sm:block" /> : <div className="flex w-full items-center gap-2 sm:w-auto">
                 <span id="mode-label" className="sr-only">Writing mode</span>
                 <div role="radiogroup" aria-labelledby="mode-label" className="grid h-[38px] w-full grid-cols-3 rounded-xl border border-cream-300 bg-cream-100 p-1 sm:inline-flex sm:w-auto">
                   {MODES.map((m) => (
