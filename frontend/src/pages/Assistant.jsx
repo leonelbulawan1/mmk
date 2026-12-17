@@ -176,6 +176,10 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
         <button type="button" className="btn-ghost btn-icon btn-sm" onClick={newChat} disabled={busy || messages.length === 0} title="New chat" aria-label="New chat">
           <NavIcon name="plus" size={18} />
         </button>
+        {/* Phones: the chat fills the screen, so it closes with this X (larger screens use the round button). */}
+        <button type="button" className="btn-ghost btn-icon btn-sm sm:hidden" onClick={onClose} title="Close chat" aria-label="Close chat">
+          <NavIcon name="close" size={18} />
+        </button>
       </header>
 
       {isOwner && (
@@ -230,11 +234,6 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
         <input ref={inputRef} className="input flex-1" placeholder={isOwner && !asHandle ? 'Choose a beneficiary first' : 'Ask a question…'} value={question}
           disabled={isOwner && !asHandle} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} aria-label="Question" />
         <button className="btn-primary btn-icon" disabled={busy || !question.trim() || (isOwner && !asHandle)} aria-label="Ask" title="Ask"><NavIcon name="send" size={16} /></button>
-        {/* Phones: the round button sits in this row while the chat fills the screen, so no strip is left under it. */}
-        <button type="button" onClick={onClose} aria-label="Close chat" title="Close chat"
-          className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-moss-200 text-moss-900 hover:bg-moss-300 sm:hidden">
-          <NavIcon name="chevron-down" size={20} />
-        </button>
       </form>
       <EntryModal entry={openEntry} onClose={() => setOpenEntry(null)} onDeleted={() => setOpenEntry(null)} />
       <LetterModal letter={openLetter} onClose={() => setOpenLetter(null)} />
