@@ -302,9 +302,17 @@ export default function CreateEntry({ modal = false }) {
             <label className="inline-flex items-center gap-2">
               <input type="checkbox" className="checkbox" checked={autoFix} onChange={toggleAutoFix} /> Auto-correct
             </label>
-            <span id="autofix-status" aria-live="polite">
-              {lastFix && <>Corrected {lastFix.from === lastFix.to ? 'spacing' : <>“{lastFix.from}” → “{lastFix.to}”</>} · <button type="button" onClick={undoFix} className="font-medium text-bark-500 hover:underline">Undo</button></>}
-            </span>
+            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-right">
+              <span id="autofix-status" aria-live="polite">
+                {lastFix && <>Corrected {lastFix.from === lastFix.to ? 'spacing' : <>“{lastFix.from}” → “{lastFix.to}”</>} · <button type="button" onClick={undoFix} className="font-medium text-bark-500 hover:underline">Undo</button></>}
+              </span>
+              {/* Phones: the word count sits here, across from Auto-correct; larger screens keep it beside Save. */}
+              <span className="sm:hidden" title={`${chars} characters · ${minutes} min read`} aria-live="polite">
+                {words} word{words === 1 ? '' : 's'}
+                  {draftSaved === 'failed' ? <span className="text-rose-600"> · draft not saved</span>
+                    : draftSaved ? <> · saved {clock(draftSaved)}</> : restored ? ' · draft restored' : ''}
+              </span>
+            </div>
           </div>
 
 
@@ -323,9 +331,9 @@ export default function CreateEntry({ modal = false }) {
                   ))}
                 </div>
               </div>}
-              {/* Phones: the word count on its own line, then Discard and Save side by side at equal width. */}
+              {/* Phones: Discard and Save side by side at equal width. */}
               <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
-                <span className="text-xs text-ink-400" title={`${chars} characters · ${minutes} min read`} aria-live="polite">
+                <span className="hidden text-xs text-ink-400 sm:inline" title={`${chars} characters · ${minutes} min read`} aria-live="polite">
                   {words} word{words === 1 ? '' : 's'}
                   {draftSaved === 'failed' ? <span className="text-rose-600"> · draft not saved</span>
                     : draftSaved ? <> · saved {clock(draftSaved)}</> : restored ? ' · draft restored' : ''}
