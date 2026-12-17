@@ -233,7 +233,7 @@ export default function Entries() {
     <h2 className="mb-3 px-1 text-lg font-semibold text-ink-700">{label}</h2>
   )
   const Blank = ({ text, to, action }) => (
-    <div className="card mb-6 flex flex-col items-center gap-3 py-8 text-center text-sm text-ink-400">
+    <div className="card mb-6 last:mb-0 flex flex-col items-center gap-3 py-8 text-center text-sm text-ink-400">
       {text}{canWrite && !params.get('q') && !topic && <Link to={to} className="btn-secondary">{action}</Link>}
     </div>
   )
@@ -247,7 +247,7 @@ export default function Entries() {
       <div className="min-w-0">
         {heading && <ColumnHead label="Diary entries" />}
         {!list.length ? <Blank text="No diary entries here" to="/entries/new" action="Write an entry" /> : (
-          <div className="card mb-6 p-0">
+          <div className="card mb-6 last:mb-0 p-0">
             <ol>
               {ys.map((y) => {
                 return [
@@ -278,7 +278,7 @@ export default function Entries() {
       <div className="min-w-0">
         {heading && <ColumnHead label="Letters" />}
         {!list.length ? <Blank text="No letters here" to="/entries/new?kind=letter" action="Write a letter" /> : (
-          <div className="card mb-6 p-0">
+          <div className="card mb-6 last:mb-0 p-0">
             <ol>
               {people.map((who) => [
                 <Divider key={`p-${who}`} title={`To ${who}`} top={barH} />,
@@ -310,7 +310,7 @@ export default function Entries() {
 
   // Drafts as a list (the Drafts tab, and matching drafts in All while searching).
   const draftCard = (list) => (
-          <div className="card mb-6 overflow-hidden p-0">
+          <div className="card mb-6 last:mb-0 overflow-hidden p-0">
             <ol>
               {list.map((d) => {
                 const letter = d.form.kind === 'letter'
