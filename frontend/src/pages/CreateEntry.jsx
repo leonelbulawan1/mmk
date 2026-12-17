@@ -311,12 +311,13 @@ export default function CreateEntry({ modal = false }) {
           {/* Toolbar, like an email's bottom bar: writing mode on the left, send on the right */}
           <div className="border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {isLetter ? <span /> : <div className="flex flex-wrap items-center gap-2">
+              {/* Phones: the three modes fill the row in equal thirds, lined up with Discard and Save below. */}
+              {isLetter ? <span /> : <div className="flex w-full items-center gap-2 sm:w-auto">
                 <span id="mode-label" className="sr-only">Writing mode</span>
-                <div role="radiogroup" aria-labelledby="mode-label" className="inline-flex h-[38px] rounded-xl border border-cream-300 bg-cream-100 p-1">
+                <div role="radiogroup" aria-labelledby="mode-label" className="grid h-[38px] w-full grid-cols-3 rounded-xl border border-cream-300 bg-cream-100 p-1 sm:inline-flex sm:w-auto">
                   {MODES.map((m) => (
                     <button key={m.key} type="button" role="radio" aria-checked={mode === m.key} onClick={() => setMode(m.key)} title={m.short}
-                      className={`rounded-lg px-3 text-sm font-medium transition ${mode === m.key ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
+                      className={`rounded-lg px-2 text-sm font-medium transition sm:px-3 ${mode === m.key ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>
                       {m.label}
                     </button>
                   ))}
