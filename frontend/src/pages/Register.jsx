@@ -32,7 +32,7 @@ export default function Register() {
 
   return (
     <AuthShell tagline="/entries" title="Create your account"
-      subtitle="Keep a private diary and leave letters for the people you love."
+      subtitle="Start creating your account."
       footer={<>Already have an account? <Link className="whitespace-nowrap font-medium text-bark-500 hover:underline" to="/login">Sign in</Link></>}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <ErrorSlot error={error} />
