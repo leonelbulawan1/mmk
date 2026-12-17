@@ -78,13 +78,13 @@ export function ChatProvider({ children }) {
           {started && (
             <section aria-label="MMK AI" aria-hidden={!isOpen}
               onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
-              className={`fixed inset-0 z-40 pb-[5.5rem] sm:pb-0 ${isOpen ? 'flex' : 'hidden'} flex-col overflow-hidden border-cream-300 bg-cream-50 shadow-pop sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(640px,calc(100dvh-8rem))] sm:w-[400px] sm:rounded-2xl sm:border fade-in`}>
+              className={`fixed inset-0 z-40 pb-[4.5rem] sm:pb-0 ${isOpen ? 'flex' : 'hidden'} flex-col overflow-hidden border-cream-300 bg-cream-50 shadow-pop sm:inset-auto sm:bottom-24 sm:right-6 sm:h-[min(640px,calc(100dvh-8rem))] sm:w-[400px] sm:rounded-2xl sm:border fade-in`}>
               <Chat asHandle={asHandle} setAsHandle={setAsHandle} onClose={() => setOpen(false)} visible={isOpen} />
             </section>
           )}
           <button type="button" onClick={() => (isOpen ? setOpen(false) : open())} aria-expanded={isOpen}
             aria-label={isOpen ? 'Close chat' : 'Chat with MMK AI'} title={isOpen ? 'Close chat' : 'Chat with MMK AI'}
-            className={`fixed bottom-6 right-6 z-40 h-14 w-14 items-center justify-center rounded-full bg-moss-200 text-moss-900 shadow-pop transition hover:bg-moss-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 flex`}>
+            className={`fixed bottom-4 right-4 z-40 h-12 w-12 sm:bottom-6 sm:right-6 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-moss-200 text-moss-900 shadow-pop transition hover:bg-moss-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/50 flex`}>
             <NavIcon name={isOpen ? 'chevron-down' : 'assistant'} size={24} />
           </button>
         </>
