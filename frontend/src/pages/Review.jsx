@@ -119,7 +119,7 @@ export default function Review() {
     <>
       <PageHeader title="Review reports" />
       {list.loading ? <Spinner variant="list" rows={3} label="Loading reports" /> : list.error ? <Alert>{list.error}</Alert> : !list.data.length ? (
-        <Empty title="No reports" />
+        <Empty fill title="No reports" />
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="h-fit p-3">

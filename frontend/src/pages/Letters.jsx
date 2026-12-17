@@ -11,7 +11,7 @@ export default function Letters() {
     <>
       <PageHeader title="Letters" />
       {letters.loading ? <Spinner variant="list" label="Loading letters" /> : letters.error ? <Alert>{letters.error}</Alert> : !letters.data.length && !later.length ? (
-        <Empty title="No letters yet" />
+        <Empty fill title="No letters yet" />
       ) : (
         <div className="mx-auto max-w-3xl space-y-8">
           {later.length > 0 && (

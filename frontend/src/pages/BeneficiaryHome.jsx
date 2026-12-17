@@ -31,7 +31,7 @@ export default function BeneficiaryHome() {
             ))}
           </div>
         )}
-        {!letters.loading && !letters.data?.length && <Empty title="No letters yet" />}
+        {!letters.loading && !letters.data?.length && <Empty fill title="No letters yet" />}
         <ExecutorPanel />
         <DisputePanel />
       </>

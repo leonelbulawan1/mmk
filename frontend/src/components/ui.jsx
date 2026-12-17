@@ -210,9 +210,31 @@ export function ToastProvider({ children }) {
   )
 }
 
-export function Empty({ title, children, action }) {
+// Below lg, stretch an element down to 12px above the bottom of the screen (the page's own bottom
+// padding), so a short page leaves no empty strip under its last card. Returns [ref, style].
+export function useFillToBottom(deps = []) {
+  const ref = useRef(null)
+  const [min, setMin] = useState(undefined)
+  useEffect(() => {
+    const fit = () => {
+      const el = ref.current
+      if (!el || window.innerWidth >= 1024) return setMin(undefined)
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setMin(Math.max(0, Math.floor(document.documentElement.clientHeight - top - 12)))
+    }
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  return [ref, min ? { minHeight: min } : undefined]
+}
+
+// fill: the empty card is the page's last block; on phones it reaches the bottom with its text centred.
+export function Empty({ title, children, action, fill = false }) {
+  const [ref, style] = useFillToBottom([fill, title])
   return (
-    <div className="rounded-2xl border border-dashed border-cream-300 bg-cream-50/60 px-6 py-12 text-center">
+    <div ref={fill ? ref : undefined} style={fill ? style : undefined}
+      className="flex flex-col justify-center rounded-2xl border border-dashed border-cream-300 bg-cream-50/60 px-6 py-12 text-center">
       <p className="text-lg font-semibold text-ink-600">{title}</p>
       {children && <p className="mx-auto mt-2 max-w-md text-sm text-ink-400">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
