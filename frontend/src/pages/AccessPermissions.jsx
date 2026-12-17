@@ -89,16 +89,17 @@ export default function AccessPermissions({ embedded = false }) {
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <SearchBox className="min-w-[200px] flex-1" value={q} onChange={setQ} placeholder="Search entries and letters" />
-        <div role="tablist" aria-label="Show" className="inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
+        {/* Phones: the tabs and the date row each take the full width, their parts sharing it evenly. */}
+        <div role="tablist" aria-label="Show" className="flex h-[38px] w-full rounded-lg border border-cream-300 bg-cream-50 p-1 sm:inline-flex sm:w-auto">
           {TABS.map(([v, label]) => (
             <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)}
-              className={`rounded-md px-3 text-sm font-medium transition-colors ${tab === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`flex-1 rounded-md px-3 text-sm font-medium transition-colors sm:flex-none ${tab === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
           ))}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <label htmlFor="on" className="whitespace-nowrap text-sm text-ink-500">Evaluate on</label>
-          <input id="on" type="date" className="input w-40 sm:w-44" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-          <button type="button" className="btn-secondary btn-sm" disabled={date === today()} onClick={() => setDate(today())}>Today</button>
+          <input id="on" type="date" className="input min-w-0 flex-1 sm:w-44 sm:flex-none" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <button type="button" className="btn-secondary btn-sm shrink-0" disabled={date === today()} onClick={() => setDate(today())}>Today</button>
         </div>
       </div>
 

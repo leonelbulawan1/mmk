@@ -100,7 +100,6 @@ export default function Beneficiaries() {
   return (
     <>
       <PageHeader title="Beneficiaries"
-        meta={list.data?.length ? <Tag>{list.data.length}</Tag> : null}
         actions={!sealed && <button type="button" className="btn-primary" onClick={() => setAdding(true)}><NavIcon name="people" size={16} />Add beneficiary</button>} />
       <div className="mb-4 space-y-3">
         {!adding && <Alert onClose={() => setError('')}>{error}</Alert>}

@@ -101,7 +101,7 @@ export default function PolicyEditor() {
   return (
     <>
       <PageHeader title="Legacy policy"
-        meta={<><Tag tone="ink">Version {policy.data.version}</Tag>{frozen && <Tag tone="bark">Frozen</Tag>}</>}
+        meta={frozen && <Tag tone="bark">Frozen</Tag>}
         actions={!frozen && view === 'policy' && <>
           <button className="btn-secondary" disabled={!dirty} onClick={() => setSource(policy.data.source)}>Discard changes</button>
           <button className="btn-primary" disabled={busy || !dirty || !result?.ok} onClick={save}>{busy ? 'Saving…' : 'Save new version'}</button>
