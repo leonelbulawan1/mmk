@@ -48,7 +48,10 @@ test('on a phone the dashboard shows the newest five and View all opens the list
   await signIn(page)
   const recent = page.getByRole('heading', { name: 'Recent', exact: true }).locator('xpath=ancestor::section[1]')
   await expect(recent.locator('li:visible')).toHaveCount(5)
-  await recent.getByRole('link', { name: 'View all' }).last().click()
+  await expect(recent.getByRole('link', { name: 'View all' })).toHaveCount(1)  // only the one below the list
+  const [link, last] = [await recent.getByRole('link', { name: 'View all' }).boundingBox(), await recent.locator('li:visible').last().boundingBox()]
+  expect(link.y).toBeGreaterThan(last.y)
+  await recent.getByRole('link', { name: 'View all' }).click()
   await expect(page).toHaveURL(/\/entries$/)
 })
 

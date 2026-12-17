@@ -27,6 +27,7 @@ test('the owner signs in and lands on the dashboard', async ({ page }) => {
 
 test('View all on the dashboard opens the entry list', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'View all' }).first().click()
+  await expect(page.getByRole('link', { name: 'View all' })).toHaveCount(1)
+  await page.getByRole('link', { name: 'View all' }).click()
   await expect(page).toHaveURL(/\/entries$/)
 })

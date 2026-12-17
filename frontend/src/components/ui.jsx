@@ -23,7 +23,7 @@ export function PageHeader({ eyebrow, title, subtitle, actions, meta }) {
 }
 
 // A titled card: heading row (title, short description, actions) above the content.
-export function Section({ title, description, actions, children, className = '', bodyClassName = 'p-4', id }) {
+export function Section({ title, description, actions, children, footer, className = '', bodyClassName = 'p-4', id }) {
   return (
     <section id={id} className={`card scroll-mt-8 p-0 fade-in ${className}`} aria-labelledby={id && `${id}-h`}>
       {(title || actions) && (
@@ -36,6 +36,7 @@ export function Section({ title, description, actions, children, className = '',
         </div>
       )}
       <div className={bodyClassName}>{children}</div>
+      {footer && <div className="border-t border-cream-300 p-4">{footer}</div>}
     </section>
   )
 }
