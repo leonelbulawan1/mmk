@@ -136,7 +136,7 @@ export default function Layout() {
             {compact
               ? <Link to="/" aria-label="MMK home"><img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-9 w-9" /></Link>
               : <Logo tone="panel" />}
-            <button className="btn-ghost btn-icon h-9 w-9 text-moss-700 hover:bg-moss-300/70 hover:text-moss-900" onClick={toggleCompact}
+            <button className="btn-ghost btn-icon text-moss-700 hover:bg-moss-300/70 hover:text-moss-900" onClick={toggleCompact}
               aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} title={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-pressed={compact}>
               <NavIcon name={compact ? 'expand' : 'collapse'} />
             </button>
