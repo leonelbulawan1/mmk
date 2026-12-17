@@ -365,11 +365,11 @@ export default function Entries() {
       </div>
 
       {kind === 'letter' && (
-        // Phones: the four filters in a 2 × 2 grid of equal buttons; larger screens keep them in one row at their own width.
-        <div role="group" aria-label="Letter status" className="mb-3 grid grid-cols-2 gap-2 pb-1 text-sm sm:-mx-1 sm:gap-1.5 sm:flex sm:overflow-x-auto sm:px-1">
+        // Phones: one row in a box like the tab bar above, the four filters sharing its full width; larger screens keep separate buttons.
+        <div role="group" aria-label="Letter status" className="mb-3 flex h-[38px] rounded-xl border border-cream-300 bg-cream-50 p-1 text-sm sm:-mx-1 sm:h-auto sm:gap-1.5 sm:overflow-x-auto sm:rounded-none sm:border-0 sm:bg-transparent sm:px-1 sm:pb-1">
           {LETTER_FILTERS.map(([v, label]) => (
             <button key={v || 'all'} type="button" aria-pressed={status === v} onClick={() => update('status', v)}
-              className={`min-w-0 shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 font-medium sm:py-1 transition-colors ${status === v ? 'border-moss-200 bg-moss-200 text-moss-900' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`flex flex-auto items-center justify-center whitespace-nowrap rounded-lg border px-2 font-medium transition-colors sm:flex-none sm:px-3 sm:py-1 ${status === v ? 'border-moss-200 bg-moss-200 text-moss-900' : 'border-transparent text-ink-500 hover:bg-cream-200 hover:text-ink-700 sm:border-cream-300 sm:bg-cream-50'}`}>{label}</button>
           ))}
         </div>
       )}
