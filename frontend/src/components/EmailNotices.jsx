@@ -52,7 +52,7 @@ export default function EmailNotices() {
                       : `${x.attempts} attempt${x.attempts === 1 ? '' : 's'}${x.status === 'retrying' && x.next_attempt_at ? ` · next try ${new Date(x.next_attempt_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
+                    <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
                     <button className="btn-ghost btn-sm" onClick={() => setOpen(open === x.id ? null : x.id)}>{open === x.id ? 'Hide' : 'View email'}</button>
                     {!['sent', 'delivered', 'sending'].includes(x.status) && (
                       <button className="btn-secondary btn-sm" disabled={!configured || busy === x.id} onClick={() => retry(x.id)}

@@ -81,7 +81,7 @@ export default function EntryDetail() {
               <p className="text-ink-400">Delivery</p>
               <p className="mt-1 inline-flex flex-wrap items-center justify-end gap-2 text-[15px] font-semibold text-ink-700">
                 {delivery}
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
+                <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
               </p>
             </div>
           </header>

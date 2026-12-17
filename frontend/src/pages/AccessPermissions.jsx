@@ -73,7 +73,7 @@ export default function AccessPermissions({ embedded = false }) {
           <td key={b.handle} className="border-b border-cream-200 px-4 py-3 group-hover:bg-cream-100/60">
             <button type="button" onClick={() => setFocus({ entry: e, b, d })} title={reasonText(d)}
               aria-label={`${b.display_name}, ${e.title || 'Untitled'}: ${level === 'none' ? 'Hidden' : level}`}
-              className="rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/30">
+              className="rounded-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold-400/30">
               {SHOWN.includes(level) ? <LevelBadge level={level} /> : <span className="inline-block px-2.5 text-ink-300 hover:text-ink-500">—</span>}
             </button>
           </td>
@@ -133,7 +133,7 @@ export default function AccessPermissions({ embedded = false }) {
                             <span className="block whitespace-nowrap font-medium text-ink-700">{b.display_name}</span>
                             <span className="flex flex-wrap items-center gap-1 text-xs text-ink-400">
                               {b.relationship && <span>{b.relationship}</span>}
-                              {b.executor && <span className="rounded-full bg-moss-200 px-1.5 text-[10px] font-medium uppercase tracking-wide text-moss-900">Executor</span>}
+                              {b.executor && <span className="rounded-lg bg-moss-200 px-1.5 text-[10px] font-medium uppercase tracking-wide text-moss-900">Executor</span>}
                             </span>
                           </span>
                         </span>

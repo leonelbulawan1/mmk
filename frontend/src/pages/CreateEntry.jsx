@@ -237,7 +237,7 @@ export default function CreateEntry({ modal = false }) {
                 </select>
               )}
               {!opensOnDate && release?.released && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-sage-100 px-2.5 py-0.5 text-xs font-medium text-sage-600" title="Allowed in your legacy policy">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-sage-100 px-2.5 py-0.5 text-xs font-medium text-sage-600" title="Allowed in your legacy policy">
                   <NavIcon name="check" size={12} />Can receive letters
                 </span>
               )}

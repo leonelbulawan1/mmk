@@ -23,7 +23,7 @@ const RULE_TAG = {
 }
 function RuleTag({ type }) {
   const [label, cls] = RULE_TAG[type] || [type, 'bg-cream-200 text-ink-600']
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
+  return <span className={`inline-flex rounded-lg px-2 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
 }
 
 export default function PolicyEditor() {
@@ -121,8 +121,8 @@ export default function PolicyEditor() {
           <Section title="Policy rules" bodyClassName="p-0"
             description={dirty ? 'Unsaved changes' : `Saved as version ${policy.data.version}`}
             actions={<span className="text-xs font-medium">{result ? (result.ok
-              ? <span className="rounded-full bg-sage-100 px-2.5 py-1 text-sage-600">Valid · {result.rules.length} rules</span>
-              : <span className="rounded-full bg-rose-100 px-2.5 py-1 text-rose-600">{result.errors.length} error{result.errors.length === 1 ? '' : 's'}</span>) : <span className="text-ink-400">Checking…</span>}</span>}>
+              ? <span className="rounded-lg bg-sage-100 px-2.5 py-1 text-sage-600">Valid · {result.rules.length} rules</span>
+              : <span className="rounded-lg bg-rose-100 px-2.5 py-1 text-rose-600">{result.errors.length} error{result.errors.length === 1 ? '' : 's'}</span>) : <span className="text-ink-400">Checking…</span>}</span>}>
             <PolicyCode ref={textRef} value={source} onChange={setSource} readOnly={frozen}
               errorLines={(result?.errors || []).map((e) => e.line)} />
           </Section>

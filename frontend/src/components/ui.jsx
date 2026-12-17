@@ -216,12 +216,12 @@ const LEVEL_STYLE = {
 const LEVEL_LABEL = { none: 'Hidden', existence: 'Exists only', summary: 'Summary', verbatim: 'Full text' }
 
 export function LevelBadge({ level }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${LEVEL_STYLE[level] || LEVEL_STYLE.none}`}>{LEVEL_LABEL[level] || level}</span>
+  return <span className={`inline-flex rounded-lg px-2.5 py-0.5 text-xs font-medium ${LEVEL_STYLE[level] || LEVEL_STYLE.none}`}>{LEVEL_LABEL[level] || level}</span>
 }
 
 export function Tag({ children, tone = 'cream' }) {
   const tones = { cream: 'bg-cream-200 text-ink-500', ink: 'bg-moss-200 text-moss-900', bark: 'bg-bark-500/10 text-bark-600' }
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs ${tones[tone]}`}>{children}</span>
 }
 
 export function Hash({ value, n = 10 }) {
@@ -251,7 +251,7 @@ export function useAsync(fn, deps = []) {
 /** "Letter" marker (replaces the ✉ emoji). With `to`, reads "Letter to <name>". */
 export function LetterBadge({ to, className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-moss-200 px-2.5 py-0.5 text-xs font-medium text-moss-900 ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-lg bg-moss-200 px-2.5 py-0.5 text-xs font-medium text-moss-900 ${className}`}>
       <Icon name="letters" size={13} />
       {to ? <>Letter to {to}</> : 'Letter'}
     </span>

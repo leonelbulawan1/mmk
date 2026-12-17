@@ -165,7 +165,7 @@ export function LetterModal({ letter, onClose }) {
             <div className="text-right">
               <p className="text-ink-400">Delivery</p>
               <p className="mt-0.5 inline-flex flex-wrap items-center justify-end gap-2 font-semibold text-ink-700">
-                {delivery}<span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
+                {delivery}<span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${status.cls}`}>{status.label}</span>
               </p>
             </div>
           </div>

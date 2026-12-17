@@ -19,7 +19,7 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle
 
 function Pill({ status }) {
   const [label, cls] = LABEL[status] || [status, 'bg-cream-200 text-ink-500']
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
+  return <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium ${cls}`}>{label}</span>
 }
 
 function CaseView({ id, onChanged }) {
