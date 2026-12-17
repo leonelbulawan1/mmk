@@ -106,10 +106,10 @@ export default function PolicyEditor() {
           <button className="btn-secondary" disabled={!dirty} onClick={() => setSource(policy.data.source)}>Discard changes</button>
           <button className="btn-primary" disabled={busy || !dirty || !result?.ok} onClick={save}>{busy ? 'Saving…' : 'Save new version'}</button>
         </>} />
-      <div role="tablist" aria-label="Legacy policy" className="mb-4 inline-flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1">
+      <div role="tablist" aria-label="Legacy policy" className="mb-4 flex h-[38px] rounded-lg border border-cream-300 bg-cream-50 p-1 sm:inline-flex">
         {[['policy', 'Policy'], ['access', 'Access']].map(([v, label]) => (
           <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-            className={`rounded-md px-4 text-sm font-medium transition-colors ${view === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+            className={`flex-1 rounded-md px-4 text-sm font-medium transition-colors sm:flex-none ${view === v ? 'bg-moss-200 text-moss-900' : 'text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
         ))}
       </div>
       {view === 'access' ? <AccessPermissions embedded /> : <>

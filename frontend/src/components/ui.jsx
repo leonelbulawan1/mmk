@@ -26,7 +26,8 @@ export function PageHeader({ eyebrow, title, subtitle, actions, meta, inline = f
         </div>
         {subtitle && <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
+      {/* Phones: the header's buttons fill the row in equal columns (.btn-row); from sm up, at their own width. */}
+      {actions && <div className="btn-row shrink-0 sm:gap-2">{actions}</div>}
     </header>
   )
 }
