@@ -325,7 +325,7 @@ export function Dialog({ open, title, onClose, children, footer, wide = false, e
           </div>
         ) : <h2 id="dialog-title" className="border-b border-cream-300 p-4 text-xl font-medium">{title}</h2>}
         <div className={`min-h-0 flex-1 overflow-y-auto ${icon ? 'p-3 sm:p-4' : eyebrow || meta ? 'p-4 sm:px-6' : 'p-4'}`}>{children}</div>
-        {footer && <div className={`flex flex-wrap justify-end gap-2 border-t border-cream-300 p-3 ${eyebrow || meta ? 'bg-cream-100/60 sm:rounded-b-3xl sm:px-6' : ''}`}>{footer}</div>}
+        {footer && <div className={`btn-row border-t border-cream-300 p-3 sm:gap-2 ${eyebrow || meta ? 'bg-cream-100/60 sm:rounded-b-3xl sm:px-6' : ''}`}>{footer}</div>}
       </div>
     </div>
   )

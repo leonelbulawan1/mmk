@@ -15,11 +15,12 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', mi
 const sameDay = (iso, day) => !!iso && new Date(iso).toLocaleDateString('en-CA') === day
 const MODE = { verbatim: 'Verbatim', light_fix: 'Light Fix', review: 'Review' }
 
-const Actions = ({ onDelete, onClose, onEdit, editLabel = 'Edit' }) => (
+// On phones the three buttons share the row in equal thirds, so a long label shows its short form there ("Continue writing" → "Continue").
+const Actions = ({ onDelete, onClose, onEdit, editLabel = 'Edit', shortLabel }) => (
   <>
     <button type="button" className="btn-danger-outline mr-auto" onClick={onDelete}><NavIcon name="trash" size={16} />Delete</button>
     <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
-    <button type="button" data-autofocus className="btn-primary" onClick={onEdit}><NavIcon name="edit" size={16} />{editLabel}</button>
+    <button type="button" data-autofocus className="btn-primary" onClick={onEdit}><NavIcon name="edit" size={16} />{shortLabel ? <><span className="sm:hidden">{shortLabel}</span><span className="hidden sm:inline">{editLabel}</span></> : editLabel}</button>
   </>
 )
 
@@ -76,10 +77,12 @@ export function EntryModal({ entry, onClose, onDeleted, onSaved }) {
             <textarea data-autofocus className="writing-area" value={text} onChange={(ev) => setText(ev.target.value)}
               aria-label="Entry text" maxLength={20000} spellCheck autoCapitalize="sentences" />
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:px-5">
+          <div className="flex flex-col gap-2 border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:px-5">
             <span className="text-xs text-ink-400">{text.trim().split(/\s+/).filter(Boolean).length} words</span>
+            <div className="btn-row">
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => (changed ? setConfirmDiscard('view') : stopEdit())}>Cancel</button>
             <button type="button" className="btn-primary" disabled={busy || !changed} onClick={save}><NavIcon name="write" size={16} />{busy ? 'Saving…' : 'Save changes'}</button>
+            </div>
           </div>
         </div>
       </Dialog>
@@ -126,7 +129,7 @@ export function DraftModal({ draft, onClose, onDelete }) {
   return (
     <Dialog open wide onClose={onClose} eyebrow={letter ? 'Letter draft' : 'Diary draft'} title={draft.form.title?.trim() || 'Untitled'}
       meta={saved && <>Last saved {saved.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {time(draft.saved_at)}</>}
-      footer={<Actions onClose={onClose} onDelete={onDelete} onEdit={edit} editLabel="Continue writing" />}>
+      footer={<Actions onClose={onClose} onDelete={onDelete} onEdit={edit} editLabel="Continue writing" shortLabel="Continue" />}>
       <div className="max-w-2xl whitespace-pre-wrap text-lg leading-[1.8] text-ink-600">{draft.form.text?.trim() || <span className="text-ink-400">Nothing written yet.</span>}</div>
     </Dialog>
   )

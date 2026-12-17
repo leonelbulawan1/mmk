@@ -186,9 +186,10 @@ export default function Beneficiaries() {
                 <input id="ben-handle" className={`input font-mono ${fields.handle ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-600/20' : ''}`} required placeholder="maria" aria-invalid={!!fields.handle} value={form.handle} onChange={set('handle')} /></Field>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:px-5">
+          <div className="btn-row border-t border-cream-300 bg-cream-100/70 px-4 py-3 sm:px-5">
             <button type="button" className="btn-secondary" disabled={busy} onClick={() => { setAdding(false); setFields({}); setEmailError('') }}>Cancel</button>
-            <button type="submit" className="btn-primary px-5" disabled={busy}><NavIcon name="send" size={16} />{busy ? 'Sending invite…' : 'Add and send invite'}</button>
+            {/* Phones show the short label so it fits half the row. */}
+            <button type="submit" className="btn-primary sm:px-5" disabled={busy}><NavIcon name="send" size={16} />{busy ? 'Sending invite…' : <><span className="sm:hidden">Send invite</span><span className="hidden sm:inline">Add and send invite</span></>}</button>
           </div>
         </form>
       </Dialog>

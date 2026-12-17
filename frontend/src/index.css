@@ -39,6 +39,9 @@
   /* One button size across MMK: .btn-sm and .btn-lg are kept as names but match .btn (38px, same font and radius). */
   .btn-sm, .btn-lg { @apply h-[38px] rounded-lg px-3 text-base; }
   .btn-icon { @apply w-[38px] px-0; }
+  /* A row of action buttons (Cancel + Save, Keep editing + Delete…): on phones they fill the row in equal columns; from sm up they sit right-aligned at their own width. */
+  .btn-row { @apply grid grid-flow-col auto-cols-fr gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-3; }
+  .btn-row > * { @apply w-full sm:w-auto; }
   .input { @apply block w-full rounded-lg border border-[#58635F] bg-cream-200 px-3 py-1.5 text-base leading-6 text-ink-600 placeholder:text-ink-400 outline-none transition-shadow focus:border-moss-400 focus:ring-4 focus:ring-moss-200/15 disabled:border-cream-300 disabled:bg-cream-100 disabled:text-ink-500 disabled:opacity-100; }
   /* Same border and focus ring as .input; checked state fills with sage. */
   .checkbox {
