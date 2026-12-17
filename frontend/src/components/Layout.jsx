@@ -182,7 +182,7 @@ export default function Layout() {
               : 'This diary is sealed.'}
           </div>
         )}
-        <div className="px-3 pb-6 pt-3 sm:px-4 lg:px-5"><ChatProvider><Suspense fallback={<TopProgress />}><Outlet /></Suspense></ChatProvider></div>
+        <div className="px-3 pb-3 pt-3 sm:px-4 lg:px-5"><ChatProvider><Suspense fallback={<TopProgress />}><Outlet /></Suspense></ChatProvider></div>
       </main>
     </div>
   )
