@@ -69,7 +69,8 @@ export function ChatProvider({ children }) {
     if (handle && isOwner) setAsHandle(handle)
     setStarted(true); setOpen(true)
   }
-  const writing = location.pathname.startsWith('/entries/new')
+  // When Write opens over a page, the router here still sees that page, so read the address bar too.
+  const writing = location.pathname.startsWith('/entries/new') || window.location.pathname.endsWith('/entries/new')
   return (
     <ChatCtx.Provider value={{ open, available }}>
       {children}

@@ -322,16 +322,19 @@ export default function CreateEntry({ modal = false }) {
                   ))}
                 </div>
               </div>}
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+              {/* Phones: the word count on its own line, then Discard and Save side by side at equal width. */}
+              <div className="flex w-full flex-col gap-2 sm:ml-auto sm:w-auto sm:flex-row sm:items-center sm:justify-end sm:gap-3">
                 <span className="text-xs text-ink-400" title={`${chars} characters · ${minutes} min read`} aria-live="polite">
                   {words} word{words === 1 ? '' : 's'}
                   {draftSaved === 'failed' ? <span className="text-rose-600"> · draft not saved</span>
                     : draftSaved ? <> · saved {clock(draftSaved)}</> : restored ? ' · draft restored' : ''}
                 </span>
-                <button type="button" className="btn-secondary" disabled={busy || (!modal && !hasContent)} onClick={modal ? close : saveDraft} title={hasContent ? 'Close it; it waits under Drafts' : 'Close'}>Discard</button>
-                <button className="btn-primary px-5" disabled={!canSave} aria-describedby={saveHint ? 'save-hint' : undefined} title={`${isLetter ? 'Send letter' : 'Save entry'} (Ctrl+S)`}>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                <button type="button" className="btn-secondary w-full sm:w-auto" disabled={busy || (!modal && !hasContent)} onClick={modal ? close : saveDraft} title={hasContent ? 'Close it; it waits under Drafts' : 'Close'}>Discard</button>
+                <button className="btn-primary w-full px-5 sm:w-auto" disabled={!canSave} aria-describedby={saveHint ? 'save-hint' : undefined} title={`${isLetter ? 'Send letter' : 'Save entry'} (Ctrl+S)`}>
                   <NavIcon name={isLetter ? 'send' : 'write'} size={16} />{busy ? (isLetter ? 'Sending…' : 'Saving…') : (isLetter ? 'Send letter' : 'Save entry')}
                 </button>
+                </div>
               </div>
             </div>
             {saveHint && form.text.trim() && <p id="save-hint" className="mt-2 text-xs text-rose-600">{saveHint}</p>}
