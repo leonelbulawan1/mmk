@@ -15,11 +15,11 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', mi
 const sameDay = (iso, day) => !!iso && new Date(iso).toLocaleDateString('en-CA') === day
 const MODE = { verbatim: 'Verbatim', light_fix: 'Light Fix', review: 'Review' }
 
-// On phones the three buttons share the row in equal thirds, so a long label shows its short form there ("Continue writing" → "Continue").
-const Actions = ({ onDelete, onClose, onEdit, editLabel = 'Edit', shortLabel }) => (
+// Delete and Edit; the window closes with the X at its top right (and Escape). On phones the two buttons share
+// the row in equal halves.
+const Actions = ({ onDelete, onEdit, editLabel = 'Edit', shortLabel }) => (
   <>
     <button type="button" className="btn-danger-outline mr-auto" onClick={onDelete}><NavIcon name="trash" size={16} />Delete</button>
-    <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
     <button type="button" data-autofocus className="btn-primary" onClick={onEdit}><NavIcon name="edit" size={16} />{shortLabel ? <><span className="sm:hidden">{shortLabel}</span><span className="hidden sm:inline">{editLabel}</span></> : editLabel}</button>
   </>
 )
@@ -86,14 +86,13 @@ export function EntryModal({ entry, onClose, onDeleted, onSaved }) {
           </div>
         </div>
       </Dialog>
-      <Dialog open={!editing && !confirm && !confirmDiscard} wide onClose={onClose} eyebrow="Diary entry" title={entryTitle(e)}
+      <Dialog open={!editing && !confirm && !confirmDiscard} wide closeButton onClose={onClose} eyebrow="Diary entry" title={entryTitle(e)}
         meta={<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>{day(e.entry_date)}</span>{sameDay(e.created_at, e.entry_date) && <><span aria-hidden>·</span><span>{time(e.created_at)}</span></>}
           {e.writing_mode && <><span aria-hidden>·</span><span>{MODE[e.writing_mode]}</span></>}
           {edits > 0 && <><span aria-hidden>·</span><span>Edited {edits} time{edits > 1 ? 's' : ''}</span></>}
         </span>}
-        footer={sealed ? <button type="button" data-autofocus className="btn-secondary" onClick={onClose}>Close</button>
-          : <Actions onClose={onClose} onDelete={() => setConfirm(true)} onEdit={startEdit} />}>
+        footer={sealed ? undefined : <Actions onDelete={() => setConfirm(true)} onEdit={startEdit} />}>
         {full.loading ? <Spinner variant="text" label="Loading entry" /> : full.error ? <Alert>{full.error}</Alert> : (
           <>
             <div className="max-w-2xl whitespace-pre-wrap text-lg leading-[1.8] text-ink-600">{e.current_text}</div>
@@ -127,9 +126,9 @@ export function DraftModal({ draft, onClose, onDelete }) {
   const saved = draft.saved_at ? new Date(draft.saved_at) : null
   const edit = () => { onClose(); navigate(`/entries/new?draft=${draft.id}${letter ? '&kind=letter' : ''}`, { state: { background: location } }) }
   return (
-    <Dialog open wide onClose={onClose} eyebrow={letter ? 'Letter draft' : 'Diary draft'} title={draft.form.title?.trim() || 'Untitled'}
+    <Dialog open wide closeButton onClose={onClose} eyebrow={letter ? 'Letter draft' : 'Diary draft'} title={draft.form.title?.trim() || 'Untitled'}
       meta={saved && <>Last saved {saved.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · {time(draft.saved_at)}</>}
-      footer={<Actions onClose={onClose} onDelete={onDelete} onEdit={edit} editLabel="Continue writing" shortLabel="Continue" />}>
+      footer={<Actions onDelete={onDelete} onEdit={edit} editLabel="Continue writing" shortLabel="Continue" />}>
       <div className="max-w-2xl whitespace-pre-wrap text-lg leading-[1.8] text-ink-600">{draft.form.text?.trim() || <span className="text-ink-400">Nothing written yet.</span>}</div>
     </Dialog>
   )
@@ -149,12 +148,9 @@ export function LetterModal({ letter, onClose }) {
     ? (e.release_days_after_death ? `${e.release_days_after_death} days after your passing` : 'After your passing')
     : e.release_on ? fmtWhen(e.release_on, e.release_time) : ''
   return (
-    <Dialog open wide onClose={onClose} eyebrow="Letter" title={entryTitle(e)}
+    <Dialog open wide closeButton onClose={onClose} eyebrow="Letter" title={entryTitle(e)}
       meta={<span className="flex flex-wrap items-center gap-x-2 gap-y-1"><span>{day(e.entry_date)}</span>{sameDay(e.created_at, e.entry_date) && <><span aria-hidden>·</span><span>{time(e.created_at)}</span></>}</span>}
-      footer={<>
-        
-        <button type="button" data-autofocus className="btn-secondary" onClick={onClose}>Close</button>
-      </>}>
+>
       {full.loading ? <Spinner variant="text" label="Loading letter" /> : full.error ? <Alert>{full.error}</Alert> : (
         <>
           <div className="mb-6 grid grid-cols-2 gap-4 rounded-xl border border-cream-300 bg-cream-100/60 px-4 py-3 text-sm">

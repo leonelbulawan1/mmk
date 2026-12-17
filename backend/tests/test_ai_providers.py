@@ -96,6 +96,24 @@ def test_busy_service_is_retried(monkeypatch):
     assert resp.tool_calls and len(svc.requests) == 3
 
 
+def test_a_slow_model_hands_over_to_the_next(monkeypatch):
+    # gemini-flash-latest times out (as seen live: "unreachable: ReadTimeout"); the lite model answers.
+    svc = FakeService()
+    seen = []
+
+    def post(url, json=None, headers=None, timeout=None):  # noqa: A002 - httpx signature
+        seen.append((url.split("/models/")[1].split(":")[0], timeout))
+        if "gemini-flash-latest" in url:
+            raise httpx.ReadTimeout("slow", request=httpx.Request("POST", url))
+        return svc(url, json=json, headers=headers, timeout=timeout)
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(providers, "_RETRY_WAITS", (0, 0))
+    p = GeminiProvider("", "k")
+    resp = p.complete("sys", [{"role": "user", "content": "q"}], TOOL_SPECS)
+    assert resp.tool_calls and p.model == "gemini-flash-lite-latest"
+    assert seen[0] == ("gemini-flash-latest", 20) and seen[1][0] == "gemini-flash-lite-latest"
+
+
 def test_bad_key_is_not_retried(monkeypatch):
     svc = FakeService(statuses=[400, 400, 400])
     monkeypatch.setattr(httpx, "post", svc)

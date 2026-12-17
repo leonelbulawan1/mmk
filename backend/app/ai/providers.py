@@ -239,15 +239,15 @@ class GeminiProvider(LLMProvider):
         # 2.5 models take a token budget; newer ones take a level.
         return {"thinkingBudget": 0} if "2.5" in model and "pro" not in model else {"thinkingLevel": "minimal"}
 
-    def _generate(self, model: str, body: dict, waits):
+    def _generate(self, model: str, body: dict, waits, timeout: float = 30):
         url, headers, label = self._url_for(model), {"x-goog-api-key": self._key}, f"Gemini ({model})"
         fast = {**body, "generationConfig": {**body["generationConfig"], "thinkingConfig": self._thinking(model)}}
         try:
-            return _post(url, fast, headers, label, waits, timeout=30)
+            return _post(url, fast, headers, label, waits, timeout=timeout)
         except LLMError as exc:
             if exc.status != 400 or "think" not in str(exc).lower():
                 raise
-            return _post(url, body, headers, label, waits, timeout=30)  # model without that setting
+            return _post(url, body, headers, label, waits, timeout=timeout)  # model without that setting
 
     def _url_for(self, model: str) -> str:
         return f"{self._base}/models/{model}:generateContent"
@@ -299,15 +299,17 @@ class GeminiProvider(LLMProvider):
         for i, model in enumerate(self.models):
             last = i == len(self.models) - 1
             try:
-                # A busy model hands over at once; only the last one is retried.
-                data = self._generate(model, body, None if last else ())
+                # A busy or slow model hands over at once; only the last one is retried. Earlier models get a
+                # shorter wait, so a slow one (ReadTimeout) leaves time for the next.
+                data = self._generate(model, body, None if last else (), timeout=30 if last else 20)
                 self.model = model  # the model that answered (shown with the answer)
                 break
             except LLMError as exc:
                 error = exc
-                if exc.status not in (404, 429, 500, 502, 503, 504) or last:
+                # status None: no answer at all (timeout, connection error) - also worth trying the next model.
+                if (exc.status is not None and exc.status not in (404, 429, 500, 502, 503, 504)) or last:
                     raise
-                print(f"[assistant] {model} unavailable ({exc.status}); trying {self.models[i + 1]}",
+                print(f"[assistant] {model} unavailable ({exc.status or str(exc)}); trying {self.models[i + 1]}",
                       file=sys.stderr, flush=True)
         if data is None:
             raise error or LLMError("Gemini returned no answer")

@@ -4,20 +4,12 @@ import { Alert, Card, Hash, PageHeader, Section, Spinner, Tag, useAsync, useToas
 import NavIcon from '../components/NavIcon'
 import { FOOT } from './Settings'
 
-// Phones and tablets show the newest rows first in pages of PAGE, with "Show more"; desktops keep the whole list in a scroll box.
-const PAGE = 10
+// The record chain, the audit log and a failed check's problem list each scroll inside their own box,
+// so the page stays short on phones too.
 const detailText = (detail, short = false) => Object.entries(detail || {}).map(([k, val]) => {
   const v = Array.isArray(val) ? val.join(', ') : typeof val === 'object' && val ? JSON.stringify(val) : String(val)
   return `${k}: ${short ? v.replace(/\b[0-9a-f]{32,}\b/g, (h) => `${h.slice(0, 12)}…`) : v}`  // phones: long hashes shortened
 }).join(' · ')
-function ShowMore({ shown, total, onMore }) {
-  if (total <= shown) return null
-  return (
-    <button type="button" className="btn-secondary mt-3 w-full lg:hidden" onClick={onMore}>
-      Show more <span className="text-ink-400">({total - shown} left)</span>
-    </button>
-  )
-}
 
 function Report({ title, r }) {
   return (
@@ -26,7 +18,7 @@ function Report({ title, r }) {
       <p className={`mt-1 text-2xl font-semibold ${r.ok ? 'text-sage-600' : 'text-rose-600'}`}>{r.ok ? 'Verified' : 'Verification failed'}</p>
       <p className="text-sm text-ink-400">{r.length} records · head <Hash value={r.head} /></p>
       {r.problems.length > 0 && (
-        <ul className="mt-3 space-y-1 text-sm text-rose-600">{r.problems.map((p, i) => <li key={i}>#{p.seq} {p.ref}: {p.problem}</li>)}</ul>
+        <ul className="mt-3 max-h-40 space-y-1 overflow-y-auto pr-1 text-sm text-rose-600">{r.problems.map((p, i) => <li key={i}>#{p.seq} {p.ref}: {p.problem}</li>)}</ul>
       )}
     </Card>
   )
@@ -51,8 +43,6 @@ export default function VaultIntegrity({ embedded = false }) {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const [view, setView] = useState('chain')
-  const [chainShown, setChainShown] = useState(PAGE)
-  const [auditShown, setAuditShown] = useState(PAGE)
   const [openRow, setOpenRow] = useState(null)
   const toast = useToast()
 
@@ -118,10 +108,10 @@ export default function VaultIntegrity({ embedded = false }) {
             </button>
           ))}
         </div>}>
-        {view === 'chain' ? (v.data ? <div className="overflow-x-auto pl-2 lg:max-h-[32rem] lg:overflow-auto">
+        {view === 'chain' ? (v.data ? <div className="max-h-[26rem] overflow-y-auto pl-2 pr-1 lg:max-h-[32rem]">
             <ol className="relative space-y-3 border-l-2 border-gold-400/60 pl-6">
-            {v.data.records.map((r, i) => (
-              <li key={r.seq} className={`relative ${i >= chainShown ? 'max-lg:hidden' : ''}`}>
+            {v.data.records.map((r) => (
+              <li key={r.seq} className="relative">
                 <span className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full border-2 border-gold-500 bg-cream-50" />
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                   <span className="font-mono text-xs text-ink-400">#{r.seq}</span>
@@ -133,17 +123,16 @@ export default function VaultIntegrity({ embedded = false }) {
               </li>
             ))}
           </ol>
-          <ShowMore shown={chainShown} total={v.data.records.length} onMore={() => setChainShown((n) => n + PAGE)} />
         </div> : <p className="text-sm text-ink-400">Not checked.</p>) : (
           <>
         {audit.loading ? <Spinner variant="list" rows={4} label="Loading audit log" /> : (
-          <div className="lg:max-h-[32rem] lg:overflow-y-auto">
+          <div className="max-h-[26rem] overflow-y-auto pr-1 lg:max-h-[32rem]">
             {/* Phones: one compact block per event (action and who on top, time, then details in two lines; tap to see all). */}
             <ul className="divide-y divide-cream-300/60 sm:hidden">
-              {(audit.data || []).map((a, i) => {
+              {(audit.data || []).map((a) => {
                 const d = detailText(a.detail, openRow !== a.id)
                 return (
-                  <li key={a.id} className={`py-2.5 ${i >= auditShown ? 'hidden' : ''}`}>
+                  <li key={a.id} className="py-2.5">
                     <div className="flex items-baseline justify-between gap-3">
                       <code className="min-w-0 truncate text-xs text-ink-700">{a.action}</code>
                       <span className="shrink-0 text-xs text-ink-400">{a.actor_role}</span>
@@ -155,12 +144,11 @@ export default function VaultIntegrity({ embedded = false }) {
                 )
               })}
             </ul>
-            <ShowMore shown={auditShown} total={(audit.data || []).length} onMore={() => setAuditShown((n) => n + PAGE)} />
             <table className="hidden w-full text-sm sm:table">
               <thead><tr className="sticky top-0 bg-cream-50 text-left text-xs text-ink-400"><th className="py-2">When</th><th>Action</th><th>By</th><th>Details</th></tr></thead>
               <tbody>
-                {(audit.data || []).map((a, i) => (
-                  <tr key={a.id} className={`border-t border-cream-300/60 align-top ${i >= auditShown ? 'max-lg:hidden' : ''}`}>
+                {(audit.data || []).map((a) => (
+                  <tr key={a.id} className="border-t border-cream-300/60 align-top">
                     <td className="py-2 pr-3 text-xs text-ink-400 whitespace-nowrap">{new Date(a.created_at).toLocaleString()}</td>
                     <td className="pr-3"><code className="text-xs">{a.action}</code></td>
                     <td className="pr-3 text-xs">{a.actor_role}</td>
