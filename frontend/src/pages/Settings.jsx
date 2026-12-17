@@ -135,7 +135,7 @@ export default function Settings() {
           <form onSubmit={changePw} noValidate className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Current password"><PasswordInput required autoComplete="current-password" value={pw.current_password} error={fields.current_password} onChange={(e) => { setFields({}); setPw({ ...pw, current_password: e.target.value }) }} /></Field>
-            <Field label="New password"><PasswordInput required minLength={8} autoComplete="new-password" value={pw.new_password} error={fields.new_password} hint="8+ characters, letters and numbers" onChange={(e) => { setFields({}); setPw({ ...pw, new_password: e.target.value }) }} /></Field>
+            <Field label="New password"><PasswordInput required minLength={8} autoComplete="new-password" value={pw.new_password} error={fields.new_password} onChange={(e) => { setFields({}); setPw({ ...pw, new_password: e.target.value }) }} /></Field>
             </div>
             <div className={FOOT}><button className="btn-primary" disabled={busy === 'pw'}>{busy === 'pw' ? 'Changing password…' : 'Change password'}</button></div>
           </form>

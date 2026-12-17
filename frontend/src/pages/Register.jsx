@@ -43,7 +43,7 @@ export default function Register() {
         {fields.last_name && !fields.first_name && <p className="-mt-2 text-xs text-rose-600" role="alert">{fields.last_name}</p>}
         <IconInput id="reg-email" icon={MailIcon} type="email" required autoComplete="email" placeholder="Email address" aria-label="Email address" value={form.email} onChange={set('email')} error={fields.email} />
         <PasswordInput id="reg-password" icon={LockIcon} required minLength={8} autoComplete="new-password" placeholder="Password" aria-label="Password" value={form.password} onChange={set('password')}
-          error={fields.password} hint="8+ characters, letters and numbers" />
+          error={fields.password} />
         <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <><Spinner /> Creating your account…</> : 'Create my account'}</button>
       </form>
     </AuthShell>
