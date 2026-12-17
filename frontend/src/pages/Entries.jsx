@@ -5,7 +5,6 @@ import { useAuth } from '../auth'
 import { Alert, ConfirmDialog, Empty, Spinner, Tag, useToast } from '../components/ui'
 import { DraftModal, EntryModal, LetterModal } from '../components/EntryModal'
 import NavIcon from '../components/NavIcon'
-import NewMenu from '../components/NewMenu'
 import SearchBox from '../components/SearchBox'
 import DateLead from '../components/DateLead'
 
@@ -377,8 +376,7 @@ export default function Entries() {
       <Alert>{state.error}</Alert>
       {kind === 'draft' ? (
         !draftShown.length ? (
-          <Empty title={ql ? 'No matches' : 'No drafts'}
-            action={canWrite && !ql && <div className="flex justify-center"><NewMenu label="Write" icon="write" /></div>} />
+          <Empty title={ql ? 'No matches' : 'No drafts'} />
         ) : (
           draftCard(draftShown)
         )
