@@ -167,7 +167,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
       <header className="flex items-center gap-3 border-b border-cream-300 bg-cream-100 px-4 py-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss-200 text-moss-900"><NavIcon name="assistant" size={18} /></span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold leading-tight text-ink-700">{isOwner ? 'MMK AI · preview' : 'MMK AI'}</h2>
+          <h2 className="font-semibold leading-tight text-ink-700">MMK AI</h2>
           {info.data && (
             <p className={`truncate text-xs ${info.data.configured ? 'text-ink-400' : 'text-rose-600'}`} title={info.data.configured ? 'AI model' : 'AI model not connected'}>
               {modelName(info.data)}
