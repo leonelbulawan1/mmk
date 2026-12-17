@@ -73,6 +73,8 @@
     line-height: 32px !important; /* text-* utilities must not change it, or the text drifts off the lines */
   }
   .fade-in { animation: fadeIn .35s ease both; }
+  .drawer-in { animation: drawerIn .22s ease-out both; }
+  @media (prefers-reduced-motion: reduce) { .drawer-in { animation: none; } }
   /* Placeholder blocks shown while a page loads, shaped like what is coming. */
   .skeleton {
     @apply rounded bg-cream-200;
@@ -87,6 +89,7 @@
   .top-progress::after { content: ''; @apply absolute inset-y-0 w-1/3 bg-gold-500; animation: slide 1s ease-in-out infinite; }
 }
 
+@keyframes drawerIn { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes slide { from { left: -33%; } to { left: 100%; } }

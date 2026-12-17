@@ -24,3 +24,9 @@ test('the owner signs in and lands on the dashboard', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: OWNER.name.split(' ')[0], exact: true })).toBeVisible()  // first name only
   await expect(page.getByRole('heading', { name: 'Recent', exact: true })).toBeVisible()
 })
+
+test('View all on the dashboard opens the entry list', async ({ page }) => {
+  await signIn(page)
+  await page.getByRole('link', { name: 'View all' }).first().click()
+  await expect(page).toHaveURL(/\/entries$/)
+})

@@ -7,6 +7,8 @@ import NavIcon from '../components/NavIcon'
 import NewMenu from '../components/NewMenu'
 import { EntryModal, LetterModal } from '../components/EntryModal'
 
+const PHONE_RECENT = 5
+
 // A recent item opens in a window: a diary entry with Edit and Delete, a letter read-only.
 function Row({ onOpen, className, children }) {
   return <button type="button" onClick={onOpen} className={className}>{children}</button>
@@ -73,17 +75,18 @@ export default function Dashboard() {
 
       <div className="mt-4 flex min-h-0 flex-1 flex-col">
         <Section className="flex min-h-0 min-w-0 flex-1 flex-col" title="Recent" bodyClassName="relative min-h-0 flex-1 p-0 lg:overflow-y-auto"
-          actions={<Link className="link inline-flex items-center gap-1.5">View all<NavIcon name="arrow-right" size={14} /></Link>}>
+          actions={<Link to="/entries" className="link inline-flex items-center gap-1.5">View all<NavIcon name="arrow-right" size={14} /></Link>}>
           {data.recent.length === 0 ? (
             <div className="p-6">
-              <Empty title="Your diary is empty" action={!sealed && <Link className="btn-primary">Write your first entry</Link>} />
+              <Empty title="Your diary is empty" action={!sealed && <Link to="/entries/new" className="btn-primary">Write your first entry</Link>} />
             </div>
           ) : (
             <ul className="divide-y divide-cream-200">
-              {data.recent.map((e) => {
+              {data.recent.map((e, i) => {
                 const d = new Date(e.entry_date + 'T00:00')
                 return (
-                  <li key={e.id}>
+                  // On phones and tablets only the newest five show; View all opens the rest.
+                  <li key={e.id} className={i >= PHONE_RECENT ? 'hidden lg:block' : undefined}>
                     <Row onOpen={() => (e.kind === 'letter' ? setOpenLetter(e) : setOpenEntry(e))} className="group flex w-full items-center gap-4 px-5 py-3.5 text-left transition-colors hover:bg-cream-100/60 sm:px-6">
                       <div className="w-16 shrink-0 whitespace-nowrap text-center" aria-hidden>
                         <p className="text-2xl font-semibold leading-none text-ink-700">{d.getDate()}</p>
@@ -102,6 +105,11 @@ export default function Dashboard() {
                 )
               })}
             </ul>
+          )}
+          {data.recent.length > PHONE_RECENT && (
+            <div className="border-t border-cream-300 p-4 lg:hidden">
+              <Link to="/entries" className="btn-secondary w-full">View all<NavIcon name="arrow-right" size={14} /></Link>
+            </div>
           )}
         </Section>
 

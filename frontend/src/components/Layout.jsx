@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { PendingReportBanner } from './Executor'
@@ -66,6 +66,16 @@ export default function Layout() {
   const navigate = useNavigate()
   const { pathname, search } = useLocation()
   const [open, setOpen] = useState(false)
+  useEffect(() => { setOpen(false) }, [pathname])  // any move to another page closes the side menu
+  // While the side menu is open: the page behind stays still, and Escape closes it.
+  useEffect(() => {
+    if (!open) return undefined
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = before; document.removeEventListener('keydown', onKey) }
+  }, [open])
   const [compact, setCompact] = useState(() => { try { return localStorage.getItem('mmk.sidebar') === 'compact' } catch { return false } })
   const [confirmOut, setConfirmOut] = useState(false)
   const toggleCompact = () => setCompact((c) => { try { localStorage.setItem('mmk.sidebar', c ? 'full' : 'compact') } catch { /* private mode */ } return !c })
@@ -143,10 +153,21 @@ export default function Layout() {
 
       <div className="flex items-center justify-between border-b border-cream-300 bg-cream-50/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo />
-        <button className="btn-ghost px-3" aria-expanded={open} aria-label={open ? 'Close menu' : 'Menu'} onClick={() => setOpen((o) => !o)}><NavIcon name={open ? 'close' : 'menu'} size={22} /></button>
+        <button className="btn-ghost px-3" aria-expanded={open} aria-controls="side-menu" aria-label="Menu" onClick={() => setOpen(true)}><NavIcon name="menu" size={22} /></button>
       </div>
+      {/* On phones and tablets the menu is the sage panel sliding in from the right. */}
       {open && (
-        <div className="space-y-6 bg-moss-200 p-4 lg:hidden fade-in">{links(false)}{footer}</div>
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-ink-800/60 fade-in" onClick={() => setOpen(false)} />
+          <nav id="side-menu" className="drawer-in absolute inset-y-0 right-0 flex w-[82%] max-w-xs flex-col bg-moss-200 px-4 pb-5 pt-4 shadow-pop">
+            <div className="flex items-center justify-between">
+              <Logo tone="panel" />
+              <button className="btn-ghost btn-icon text-moss-700 hover:bg-moss-300/70 hover:text-moss-900" onClick={() => setOpen(false)} aria-label="Close menu"><NavIcon name="close" size={22} /></button>
+            </div>
+            <div className="mt-6 min-h-0 flex-1 overflow-y-auto overscroll-contain">{links(false)}</div>
+            <div className="pt-4">{footer}</div>
+          </nav>
+        </div>
       )}
 
       <ConfirmDialog open={confirmOut} title="Sign out?" confirmLabel="Sign out" onConfirm={signOut} onCancel={() => setConfirmOut(false)}>
