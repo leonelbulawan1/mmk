@@ -36,11 +36,12 @@ export default function Register() {
       footer={<>Already have an account? <Link className="whitespace-nowrap font-medium text-bark-500 hover:underline" to="/login">Sign in</Link></>}>
       <form onSubmit={submit} noValidate className="space-y-4">
         <ErrorSlot error={error} />
-        <div className="grid grid-cols-2 gap-3">
+        {/* Phones: one name per row, full width, each with the person icon, like Email and Password.
+            Larger screens: side by side with the same 16px gap as between the rows. */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <IconInput id="reg-first" icon={UserIcon} required autoComplete="given-name" placeholder="First name" aria-label="First name" value={form.first_name} onChange={set('first_name')} error={fields.first_name} />
-          <input id="reg-last" className={`input self-start ${fields.last_name ? 'border-rose-600 focus:border-rose-600 focus:ring-rose-600/20' : ''}`} required autoComplete="family-name" placeholder="Last name" aria-label="Last name" aria-invalid={!!fields.last_name} value={form.last_name} onChange={set('last_name')} />
+          <IconInput id="reg-last" icon={UserIcon} required autoComplete="family-name" placeholder="Last name" aria-label="Last name" value={form.last_name} onChange={set('last_name')} error={fields.last_name} />
         </div>
-        {fields.last_name && !fields.first_name && <p className="-mt-2 text-xs text-rose-600" role="alert">{fields.last_name}</p>}
         <IconInput id="reg-email" icon={MailIcon} type="email" required autoComplete="email" placeholder="Email address" aria-label="Email address" value={form.email} onChange={set('email')} error={fields.email} />
         <PasswordInput id="reg-password" icon={LockIcon} required minLength={8} autoComplete="new-password" placeholder="Password" aria-label="Password" value={form.password} onChange={set('password')}
           error={fields.password} />
