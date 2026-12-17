@@ -366,10 +366,11 @@ export default function Entries() {
       </div>
 
       {kind === 'letter' && (
-        <div role="group" aria-label="Letter status" className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1 pb-1 text-sm">
+        // Phones: the four filters in a 2 × 2 grid of equal buttons; larger screens keep them in one row at their own width.
+        <div role="group" aria-label="Letter status" className="mb-3 grid grid-cols-2 gap-2 pb-1 text-sm sm:-mx-1 sm:gap-1.5 sm:flex sm:overflow-x-auto sm:px-1">
           {LETTER_FILTERS.map(([v, label]) => (
             <button key={v || 'all'} type="button" aria-pressed={status === v} onClick={() => update('status', v)}
-              className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-1 font-medium transition-colors ${status === v ? 'border-moss-200 bg-moss-200 text-moss-900' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
+              className={`min-w-0 shrink-0 whitespace-nowrap rounded-lg border px-3 py-1.5 font-medium sm:py-1 transition-colors ${status === v ? 'border-moss-200 bg-moss-200 text-moss-900' : 'border-cream-300 bg-cream-50 text-ink-500 hover:bg-cream-200 hover:text-ink-700'}`}>{label}</button>
           ))}
         </div>
       )}
