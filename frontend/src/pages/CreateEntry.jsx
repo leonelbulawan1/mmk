@@ -368,7 +368,6 @@ export default function CreateEntry({ modal = false }) {
     return (
       <>
         <h1 className="sr-only">Entry</h1>
-        <p className="eyebrow mb-3">MMK / Owner</p>
         <h2 className="mb-4 text-3xl font-semibold leading-tight">{heading}</h2>
         {composer}
       </>

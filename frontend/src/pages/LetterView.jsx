@@ -13,8 +13,7 @@ export default function LetterView() {
   const l = letter.data
   return (
     <article className="card mx-auto max-w-3xl p-8 sm:p-12 fade-in">
-      <p className="eyebrow">MMK / Beneficiary</p>
-      <p className="mt-4 text-sm font-medium text-bark-500">{fmtDate(l.date)}</p>
+      <p className="text-sm font-medium text-bark-500">{fmtDate(l.date)}</p>
       <h1 className="mt-1 text-2xl font-semibold">{l.title}</h1>
       <p className="paper-lines mt-6 whitespace-pre-wrap text-lg text-ink-600">{l.text}</p>
     </article>

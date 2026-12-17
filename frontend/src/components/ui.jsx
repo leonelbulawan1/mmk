@@ -1,15 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useAuth } from '../auth'
 import { FieldMessage } from './icons'
 import { Icon } from './NavIcon'
 
 // Title of a page: name, one short line about it, and the page's main actions on the right.
 export function PageHeader({ eyebrow, title, subtitle, actions, meta }) {
-  const { user } = useAuth()
   return (
     <header className="relative z-20 mb-4 flex flex-col gap-3 border-b border-cream-300 pb-3 sm:flex-row sm:items-end sm:justify-between fade-in">
       <div className="min-w-0">
-        <p className="eyebrow mb-3">MMK / {user?.role === 'beneficiary' ? 'Beneficiary' : user ? 'Owner' : 'Account'}</p>
         {eyebrow && <div className="mb-1 text-sm text-ink-400">{eyebrow}</div>}
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-3xl font-semibold leading-tight">{title}</h1>

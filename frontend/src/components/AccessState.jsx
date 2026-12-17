@@ -10,7 +10,7 @@ export function AccessDenied() {
   const { logout } = useAuth()
   const navigate = useNavigate()
   return (
-    <AuthShell eyebrow="MMK / Access state" tagline="/beneficiaries" title="Access Denied">
+    <AuthShell tagline="/beneficiaries" title="Access Denied">
       <p className="text-ink-600">This account can’t access this area.</p>
       <button type="button" className="btn-primary mt-8 w-full justify-start px-4" onClick={() => { logout(); navigate('/login', { replace: true }) }}>
         Return to Sign In
@@ -22,7 +22,6 @@ export function AccessDenied() {
 export function ReleaseNotReached({ opensOn, opensTime }) {
   return (
     <div className="max-w-xl fade-in">
-      <p className="eyebrow mb-3">MMK / Access state</p>
       <h1 className="text-3xl font-semibold leading-tight">Release Date Not Reached</h1>
       <p className="mt-8 text-ink-600">This letter isn’t available yet.</p>
       {opensOn && <p className="mt-2 text-sm text-ink-500">Opens {fmtWhen(opensOn, opensTime)}</p>}

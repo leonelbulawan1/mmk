@@ -116,7 +116,6 @@ export default function Layout() {
       <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[23%] bg-cream-100 text-sm font-semibold text-moss-200">{initial}</span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-moss-900">{user?.display_name}</p>
-        <p className="truncate text-xs text-moss-600">{user?.role === 'owner' ? 'Diary owner' : `Beneficiary of ${user?.owner?.display_name || ''}`}</p>
       </div>
       <button className="btn-ghost btn-icon text-moss-700 hover:bg-moss-300/70 hover:text-moss-900" onClick={() => setConfirmOut(true)} aria-label="Sign out" title="Sign out"><NavIcon name="signout" size={18} /></button>
     </div>
