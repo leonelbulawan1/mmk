@@ -19,9 +19,18 @@ def test_the_owner_can_withdraw_consent_for_ai_answers(client, db):
     assert client.get("/api/auth/me", headers=h).json()["allow_ai_answers"] is True
     assert client.put("/api/settings", headers=h, json={"allow_ai_answers": False}).status_code == 200
     r = client.post("/api/assistant/ask", headers=h, json={"question": "What did he love?", "as_handle": "mara"})
-    assert r.status_code == 403 and "chose not to" in r.json()["detail"]
+    # The owner previewing is told it is their own switch, and where to turn it back on.
+    assert r.status_code == 403 and "turned off for your diary" in r.json()["detail"] and "Settings" in r.json()["detail"]
     actions = [a["action"] for a in client.get("/api/vault/audit", headers=h).json()]
     assert "settings.update" in actions
+
+
+def test_a_beneficiary_is_told_the_owner_turned_ai_off(client, db):
+    owner = make_owner(db, "lito.ai2@example.com", "Lito Cruz")
+    mara = make_beneficiary(db, owner, "mara", "Mara Cruz")
+    client.put("/api/settings", headers=login(client, owner.email), json={"allow_ai_answers": False})
+    r = client.post("/api/assistant/ask", headers=login(client, mara.email), json={"question": "What did he love?"})
+    assert r.status_code == 403 and "Lito Cruz chose not to" in r.json()["detail"]
 
 
 @pytest.mark.skipif(not swipl_available(), reason="SWI-Prolog is required")
