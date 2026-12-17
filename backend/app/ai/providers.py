@@ -47,6 +47,10 @@ class LLMError(RuntimeError):
         self.status = status  # HTTP status from the model service, when there was one
 
 
+class LLMNotConfigured(LLMError):
+    """A real model is chosen (LLM_PROVIDER) but its key (LLM_API_KEY) is missing."""
+
+
 # Busy or briefly failing services are retried; anything else (bad key, bad request) fails at once.
 _RETRY_STATUS = {408, 409, 429, 500, 502, 503, 504}
 _RETRY_WAITS = (1.5, 4.0)
@@ -99,7 +103,7 @@ class AnthropicProvider(LLMProvider):
     def __init__(self, model: str, api_key: str, base_url: str = ""):
         super().__init__(model or "claude-sonnet-5-5")
         if not api_key:
-            raise LLMError("LLM_API_KEY is required for the Anthropic provider")
+            raise LLMNotConfigured("LLM_API_KEY is required for the Anthropic provider")
         self._key = api_key
         self._url = (base_url or "https://api.anthropic.com").rstrip("/") + "/v1/messages"
 
@@ -145,7 +149,7 @@ class OpenAIProvider(LLMProvider):
     def __init__(self, model: str, api_key: str, base_url: str = "", reasoning_effort: str = ""):
         super().__init__(model or self.default_model)
         if not api_key:
-            raise LLMError("LLM_API_KEY is required for this provider")
+            raise LLMNotConfigured("LLM_API_KEY is required for this provider")
         self._key = api_key
         self._url = (base_url or self.default_url).rstrip("/") + "/chat/completions"
         self._effort = reasoning_effort
@@ -221,7 +225,7 @@ class GeminiProvider(LLMProvider):
         self.models = [m.strip() for m in (model or "").split(",") if m.strip()] or list(self.default_models)
         super().__init__(self.models[0])
         if not api_key:
-            raise LLMError("LLM_API_KEY is required for the Gemini provider")
+            raise LLMNotConfigured("LLM_API_KEY is required for the Gemini provider")
         self._key = api_key.strip()
         base = (base_url or self.default_url).rstrip("/")
         if base.endswith("/openai"):  # an older setting pointed at the OpenAI-compatible path

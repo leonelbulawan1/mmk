@@ -45,7 +45,8 @@ export function Answer({ text }) {
 }
 
 const PROVIDERS = { gemini: 'Google Gemini', anthropic: 'Anthropic Claude', openai: 'OpenAI' }
-const modelName = (d) => (d.provider === 'offline' || !d.configured ? 'Built-in model' : `${PROVIDERS[d.provider] || d.provider} · ${d.model}`)
+// Shown under "MMK AI": the real model that answers, or plainly that none is connected.
+const modelName = (d) => (!d.configured ? 'Not connected · no AI key on the server' : d.provider === 'offline' ? 'Built-in model (offline, not AI)' : `${PROVIDERS[d.provider] || d.provider} · ${d.model}`)
 const lsGet = (k) => { try { return localStorage.getItem(k) } catch { return null } }
 const lsSet = (k, v) => { try { localStorage.setItem(k, v) } catch { /* private mode: this visit only */ } }
 
@@ -155,7 +156,7 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
     try {
       const body = { question: text, history_after: chatStart || null, ...(isOwner ? { as_handle: asHandle } : {}) }
       const res = await api('/api/assistant/ask', { method: 'POST', body })
-      setMessages((m) => [...m, { role: 'assistant', id: res.message_id, text: res.answer, citations: res.citations, fallback: res.model?.fallback }])
+      setMessages((m) => [...m, { role: 'assistant', id: res.message_id, text: res.answer, citations: res.citations }])
     } catch (e) { setError(e.message); setMessages((m) => m.slice(0, -1)); setQuestion(text) } finally { setBusy(false) }
   }
 
@@ -203,7 +204,6 @@ function Chat({ asHandle, setAsHandle, onClose, visible }) {
         ) : (
           <div key={i} className="max-w-[95%] rounded-2xl rounded-bl-md border border-cream-300 bg-cream-100 px-4 py-3 fade-in">
             <Answer text={m.text} />
-            {m.fallback && <p className="mt-2 text-xs text-ink-400">Basic answer · AI model unavailable</p>}
             {m.citations?.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-cream-300 pt-2.5 text-xs text-ink-400">
                 Sources:

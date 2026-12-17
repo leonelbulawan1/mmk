@@ -2,14 +2,13 @@
 from __future__ import annotations
 
 import json
-import sys
 from datetime import date
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..ai.assistant import Answer, Assistant, LeakGuard, sentence_fingerprints
-from ..ai.providers import LLMError, LLMProvider, OfflineProvider, make_provider
+from ..ai.providers import LLMProvider, make_provider
 from ..ai.tools import AuthorizedContext
 from ..config import settings
 from ..domain.entries import level_rank
@@ -125,16 +124,10 @@ def ask(db: Session, owner: User, asker: User, handle: str, question: str, today
         q = q.where(QAMessage.id > history_after)
     recent = db.scalars(q.order_by(QAMessage.id.desc()).limit(HISTORY_TURNS)).all()
     history = [(m.question, m.answer) for m in reversed(recent)]
-    try:
-        assistant = Assistant(provider or make_provider(), ctx, guard, settings.llm_max_tool_rounds)
-        answer = assistant.ask(question, history)
-    except LLMError as exc:
-        # The model service is down, out of quota or misconfigured: answer with the built-in model instead
-        # (same tools, same access checks) and record why.
-        print(f"[assistant] falling back to the built-in model: {exc}", file=sys.stderr, flush=True)
-        audit.record(db, owner.id, asker, "assistant.fallback", {"error": str(exc)[:200]}, commit=False)
-        answer = Assistant(OfflineProvider(), ctx, guard, settings.llm_max_tool_rounds).ask(question, history)
-        answer.model = {**answer.model, "fallback": True}
+    # Only the configured model answers. If it is missing, down or out of quota, the error goes back to the
+    # person (the router turns it into a clear message); there is no scripted stand-in answer.
+    assistant = Assistant(provider or make_provider(), ctx, guard, settings.llm_max_tool_rounds)
+    answer = assistant.ask(question, history)
     row = QAMessage(owner_id=owner.id, asker_id=asker.id, as_handle=handle, question=question,
                     answer=answer.answer, citations_json=json.dumps(answer.citations))
     db.add(row)

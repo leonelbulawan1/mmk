@@ -108,5 +108,10 @@ def health():
             notify.process_outbox(db)
     except Exception as exc:  # never fail the health check because of this, but say so
         monitoring.report(exc, "health: scheduled work")
+    try:  # whether a real AI model can answer (its key is set); never the key itself
+        from .ai.providers import make_provider
+        llm_configured = make_provider().name != "offline"
+    except Exception:
+        llm_configured = False
     return {"status": "ok", "prolog": swipl_available(), "llm_provider": settings.llm_provider,
-            "reports_activated": activated}
+            "llm_configured": llm_configured, "reports_activated": activated}

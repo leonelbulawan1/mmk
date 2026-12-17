@@ -128,10 +128,18 @@ class Down(LLMProvider):
 
 
 @needs_prolog
-def test_model_outage_falls_back_to_the_built_in_model(db, policy):  # noqa: F811
-    ans = _ask(db, policy, "carla", "Tell me about the family picnic", Down("x"))
-    assert "[2018-03-10]" in ans.answer
-    assert ans.model["provider"] == "offline" and ans.model["fallback"] is True
+def test_model_outage_is_an_error_not_a_scripted_answer(db, policy):  # noqa: F811
+    # No stand-in answer: the error reaches the router, which tells the person the AI couldn't answer.
+    with pytest.raises(LLMError):
+        _ask(db, policy, "carla", "Tell me about the family picnic", Down("x"))
+
+
+def test_missing_key_is_reported_as_not_configured(monkeypatch):
+    from app.ai import providers
+    import dataclasses
+    monkeypatch.setattr(providers, "settings", dataclasses.replace(providers.settings, llm_provider="gemini", llm_api_key=""))
+    with pytest.raises(providers.LLMNotConfigured):
+        providers.make_provider()
 
 
 class Recorder(LLMProvider):

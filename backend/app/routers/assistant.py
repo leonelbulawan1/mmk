@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..ai.providers import LLMError, make_provider
+from ..ai.providers import LLMError, LLMNotConfigured, make_provider
 from ..config import settings, today
 from ..db import get_db
 from ..models import QAMessage, User, first_name_of
@@ -60,9 +60,14 @@ def ask(body: AskIn, user: User = Depends(current_user), db: Session = Depends(g
     except PrologError as exc:
         audit.record(db, owner.id, user, "assistant.engine_error", {"error": str(exc)[:200]})
         raise HTTPException(503, "The access engine is unavailable, so nothing can be shared right now.")
+    except LLMNotConfigured as exc:
+        print(f"[assistant] {exc}", file=sys.stderr, flush=True)
+        audit.record(db, owner.id, user, "assistant.not_configured", {"error": str(exc)[:200]})
+        raise HTTPException(503, "MMK AI isn't connected yet: the server has no AI key (LLM_API_KEY), so it can't answer.")
     except LLMError as exc:
         print(f"[assistant] {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
-        raise HTTPException(503, "The AI assistant is unavailable right now. Try again in a few minutes.")
+        audit.record(db, owner.id, user, "assistant.model_error", {"error": str(exc)[:200]})
+        raise HTTPException(503, "MMK AI couldn't answer right now (the AI service is busy or unreachable). Try again in a minute.")
     return answer.to_dict()
 
 

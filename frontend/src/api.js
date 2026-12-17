@@ -91,8 +91,9 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       tokenStore.set(null)
       window.dispatchEvent(new Event('alaala:logout'))
     }
-    // Server errors never show their internal text; 4xx messages from MMK are written for people.
-    const detail = res.status >= 500 ? null : formatDetail(data?.detail)
+    // Server errors never show their internal text; 4xx messages from MMK are written for people, and so are
+    // MMK's own 503s (AI not connected, AI busy, access engine down). A host's 503 page has no JSON detail.
+    const detail = res.status >= 500 && res.status !== 503 ? null : formatDetail(data?.detail)
     const fallback = STATUS_TEXT[res.status] || (res.status >= 500 ? STATUS_TEXT[500] : 'Something went wrong. Try again.')
     throw new ApiError(res.status, typeof detail === 'string' || detail?.message ? detail : fallback)
   }
