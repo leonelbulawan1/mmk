@@ -150,7 +150,7 @@ export default function PolicyEditor() {
               <ol className="space-y-2.5 text-sm">{result.rules.map((r, i) => (
                 <li key={i} className="flex gap-3"><span className="w-8 shrink-0 pt-0.5 font-mono text-xs text-ink-400">L{r.line}</span><span><RuleTag type={r.type} /> {r.text}</span></li>
               ))}</ol>) : <p className="text-sm text-ink-400">No rules. Everything is private.</p>)}
-            {tab === 'prolog' && <pre className="max-h-[28rem] overflow-auto whitespace-pre-wrap rounded-xl bg-ink-800 p-4 text-xs text-ink-600">{(result?.prolog || []).join('\n') || '% no facts'}</pre>}
+            {tab === 'prolog' && <pre className="overflow-x-auto whitespace-pre-wrap lg:max-h-[28rem] lg:overflow-auto rounded-xl bg-ink-800 p-4 text-xs text-ink-600">{(result?.prolog || []).join('\n') || '% no facts'}</pre>}
             {tab === 'help' && (
               <div className="space-y-3 text-sm">
                 <p className="flex flex-wrap items-center gap-1.5">Handles: {policy.data.handles.length ? policy.data.handles.map((h) => <Tag key={h} tone="ink">{h}</Tag>) : <Link className="underline" to="/beneficiaries">add beneficiaries</Link>}</p>

@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from 'react'
+import { forwardRef, useEffect, useRef, useState } from 'react'
 
 // Words of the policy language (backend/app/policy_lang/lexer.py).
 const ACTION = new Set(['allow', 'deny', 'release', 'group'])
@@ -41,6 +41,17 @@ const PolicyCode = forwardRef(function PolicyCode({ value, onChange, readOnly, e
   const lines = value.split('\n')
   const bad = new Set(errorLines)
   const setRefs = (el) => { local.current = el; if (typeof ref === 'function') ref(el); else if (ref) ref.current = el }
+  // Below the large-screen layout the box is as tall as its lines (no scrolling inside it), because on a
+  // phone a swipe that starts inside a scrolling box moves the box, not the page. Wide lines still scroll sideways.
+  const [small, setSmall] = useState(() => typeof matchMedia === 'function' && matchMedia('(max-width: 1023px)').matches)
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return undefined
+    const mq = matchMedia('(max-width: 1023px)')
+    const on = () => setSmall(mq.matches)
+    mq.addEventListener?.('change', on)
+    return () => mq.removeEventListener?.('change', on)
+  }, [])
+  const grow = small ? { height: Math.max(480, lines.length * LINE + 32 + 16), overflowY: 'hidden', resize: 'none' } : {}
   return (
     <div className="relative font-mono text-sm">
       {/* The gutter is as tall as the text box, never taller: it only shows the lines in view. */}
@@ -63,7 +74,7 @@ const PolicyCode = forwardRef(function PolicyCode({ value, onChange, readOnly, e
           spellCheck={false} wrap="off" aria-label="Policy source"
           onScroll={(e) => setScroll({ top: e.currentTarget.scrollTop, left: e.currentTarget.scrollLeft })}
           className="relative block min-h-[480px] w-full resize-y whitespace-pre bg-transparent px-4 py-4 text-transparent caret-ink-700 selection:bg-gold-400/30 focus:outline-none"
-          style={{ lineHeight: `${LINE}px`, tabSize: 2, WebkitTextFillColor: 'transparent' }} />
+          style={{ lineHeight: `${LINE}px`, tabSize: 2, WebkitTextFillColor: 'transparent', ...grow }} />
       </div>
     </div>
   )

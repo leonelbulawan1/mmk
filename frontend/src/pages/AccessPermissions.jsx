@@ -109,7 +109,7 @@ export default function AccessPermissions({ embedded = false }) {
       ) : (
         <>
           {data.death_triggered && <div className="mb-3"><Alert kind="info">Vault sealed · this is live access</Alert></div>}
-          <div className={`card flex flex-col overflow-hidden p-0 ${embedded ? 'max-h-[calc(100dvh-265px)] lg:max-h-[calc(100dvh-210px)]' : 'max-h-[calc(100dvh-215px)] lg:max-h-[calc(100dvh-160px)]'}`}>
+          <div className={`card flex flex-col overflow-hidden p-0 ${embedded ? 'lg:max-h-[calc(100dvh-210px)]' : 'lg:max-h-[calc(100dvh-160px)]'}`}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cream-300 px-4 py-2 text-xs text-ink-400">
               <span>Access on {fmtDate(data.date)}</span>
               <span className="flex flex-wrap items-center gap-1.5">
