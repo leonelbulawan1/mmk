@@ -155,10 +155,11 @@ export default function Beneficiaries() {
                       </div>
                     </div>
                     {!sealed && (
-                      <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-                        <button type="button" className="btn-secondary btn-sm" onClick={() => chat.open(b.handle)}>Preview as {b.first_name || b.display_name}</button>
-                        {!b.activated && <button className="btn-secondary btn-sm" onClick={() => reissue(b)}>Send invite again</button>}
-                        <button className="btn-ghost btn-sm" onClick={() => toggle(b)}>{b.active ? 'Deactivate' : 'Reactivate'}</button>
+                      // Phones: two equal columns; with three buttons, Deactivate takes the full row below.
+                      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
+                        <button type="button" className="btn-secondary btn-sm w-full sm:w-auto" onClick={() => chat.open(b.handle)}>Preview as {b.first_name || b.display_name}</button>
+                        {!b.activated && <button className="btn-secondary btn-sm w-full sm:w-auto" onClick={() => reissue(b)}>Send invite again</button>}
+                        <button className={`btn-ghost btn-sm w-full border border-cream-300 sm:w-auto sm:border-transparent ${b.activated ? '' : 'col-span-2'}`} onClick={() => toggle(b)}>{b.active ? 'Deactivate' : 'Reactivate'}</button>
                       </div>
                     )}
                   </div>
